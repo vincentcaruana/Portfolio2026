@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vincent Caruana</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Fixed Horizontal Navigation Header -->
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand-wrapper">
+      <div class="nav-brand">Vincent Caruana</div>
+      <div class="nav-subtitle">Experience Designer</div>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link active">Work</a>
+      <a href="about.html" class="nav-link">About</a>
+      <div class="contact-dropdown-wrapper">
+        <button type="button" id="contact-btn" class="nav-link nav-contact" aria-expanded="false" aria-haspopup="true">Contact</button>
+      </div>
+    </div>
+  </nav>
+
+  <div id="contact-dropdown" class="contact-dropdown" role="menu">
+    <div class="contact-socials">
+      <a href="https://www.instagram.com/vrgardennn/" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="Instagram" title="Instagram">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+        </svg>
+      </a>
+      <a href="https://www.linkedin.com/in/vincent-caruana-377434396/" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="LinkedIn" title="LinkedIn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
+          <rect x="2" y="9" width="4" height="12"></rect>
+          <circle cx="4" cy="4" r="2"></circle>
+        </svg>
+      </a>
+    </div>
+    <a href="mailto:vincardesign@gmail.com" class="contact-email">vincardesign@gmail.com</a>
+  </div>
+
+  <!-- Project Info Overlay (Attached to Selected Box) -->
+  <div id="project-info" class="project-info">
+    <div class="project-info-content">
+      <div id="project-title" class="project-title"></div>
+      <div id="project-category" class="project-category"></div>
+    </div>
+    <div class="project-arrow">
+      <img src="media/arrow1.png" alt="Open project" style="width: 11px; height: 11px; object-fit: contain; display: block;">
+    </div>
+  </div>
+
+  <!-- Viewport Container for 3D Dragging -->
+  <div id="viewport" class="viewport">
+    <div id="world" class="world">
+      <!-- Dot Grid Background attached to spatial world -->
+      <div class="grid-bg"></div>
+
+      <!-- Rotating 3D Sphere Container centered on screen -->
+      <div id="sphere" class="sphere">
+        <div class="center-core"></div>
+        <div class="box-anchor">
+          <div class="box box-1">
+            <video data-src="media/poscashort.mp4" preload="none" loop muted playsinline></video>
+          </div>
+        </div>
+        <div class="box-anchor">
+          <div class="box box-2">
+            <video data-src="media/eveshort.mp4" preload="none" loop muted playsinline></video>
+          </div>
+        </div>
+        <div class="box-anchor">
+          <div class="box box-3">
+            <img src="media/exhibit.jpg" class="box-poster" alt="Exhibit" draggable="false">
+            <video data-src="media/aishort.mp4" preload="none" loop muted playsinline></video>
+          </div>
+        </div>
+        <div class="box-anchor">
+          <div class="box box-4">
+            <video data-src="media/cactusshort.mp4" preload="none" loop muted playsinline></video>
+          </div>
+        </div>
+        <div class="box-anchor">
+          <div class="box box-5">
+            <video data-src="media/gutshort.mp4" preload="none" loop muted playsinline></video>
+          </div>
+        </div>
+        <div class="box-anchor">
+          <div class="box box-6">
+            <video data-src="media/playgroundshort.mp4" preload="none" loop muted playsinline></video>
+          </div>
+        </div>
+        <div class="box-anchor">
+          <div class="box box-7">
+            <video data-src="media/digigrafshort.mp4" preload="none" loop muted playsinline></video>
+          </div>
+        </div>
+        <div class="box-anchor">
+          <div class="box box-8">
+              <video data-src="media/paranoiashort.mp4" preload="none" loop muted playsinline></video>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

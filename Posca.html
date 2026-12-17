@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Posca Brand Reel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="work.css">
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand-wrapper" aria-label="Back to Work">
+      <img src="media/arrow2.png" alt="Back" class="nav-arrow">
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link active">Work</a>
+      <a href="about.html" class="nav-link">About</a>
+      <div class="contact-dropdown-wrapper">
+        <button type="button" id="contact-btn" class="nav-link nav-contact" aria-expanded="false" aria-haspopup="true">Contact</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contact Dropdown (Outside .navbar so mix-blend-mode: difference doesn't invert it) -->
+  <div id="contact-dropdown" class="contact-dropdown" role="menu">
+    <div class="contact-socials">
+      <a href="https://www.instagram.com/vrgardennn/" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="Instagram" title="Instagram">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+        </svg>
+      </a>
+      <a href="https://www.linkedin.com/in/vincent-caruana-377434396/" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="LinkedIn" title="LinkedIn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
+          <rect x="2" y="9" width="4" height="12"></rect>
+          <circle cx="4" cy="4" r="2"></circle>
+        </svg>
+      </a>
+    </div>
+    <a href="mailto:vincardesign@gmail.com" class="contact-email">vincardesign@gmail.com</a>
+  </div>
+
+  <main class="work-page">
+    <header class="work-header">
+      <h1 id="work-title" class="work-title">Posca Brand Reel</h1>
+      <p id="work-subtitle" class="work-subtitle">A brand video concept capturing the creative spirit behind Posca</p>
+      <div class="work-meta-tags">
+        <div class="work-meta-group">
+          <div class="work-meta-tag">Role</div>
+          <ul class="work-meta-list">
+            <li>Motion Design</li>
+            <li>3D Modeling</li>
+          </ul>
+        </div>
+
+        <div class="work-meta-group">
+          <div class="work-meta-tag">Tools</div>
+          <ul class="work-meta-list">
+            <li>After Effects</li>
+            <li>Cinema 4D</li>
+            <li>Photoshop</li>
+          </ul>
+        </div>
+
+        <div class="work-meta-group">
+          <div class="work-meta-tag">Team</div>
+          <ul class="work-meta-list">
+            <li>Solo</li>
+          </ul>
+        </div>
+
+        <div class="work-meta-group">
+          <div class="work-meta-tag">Duration</div>
+          <ul class="work-meta-list">
+            <li>6 weeks</li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <video id="work-video" class="work-video" src="media/Posca.mp4" playsinline controls preload="metadata">
+      Your browser does not support the video tag.
+    </video>
+
+    <!-- Concept Section -->
+    <section class="work-concept">
+      <h2 class="work-concept-heading">Concept</h2>
+      <p class="work-concept-text">
+Created for a class project, this video answers a prompt to reimagine an existing company's visual identity. I chose Posca because I enjoy their products and felt I could accurately capture their brand's spirit. By leaning into a mixed-media, DIY aesthetic the animation has a handmade quality that feels fresh yet on brand.</section>
+
+    <section class="work-concept">
+      <h2 class="work-concept-heading">Mood Board</h2>
+    </section>
+
+    <img src="media/Moodboard.png" alt="Mood board" class="work-moodboard">
+
+    <section class="work-concept">
+      <h2 class="work-concept-heading">Style Frames</h2>
+    </section>
+
+    <!-- 2x2 Image Grid -->
+    <div class="work-gallery">
+      <img src="media/styleframe1.png" alt="Style frame 1" class="work-gallery-img">
+      <img src="media/styleframe2.png" alt="Style frame 2" class="work-gallery-img">
+      <img src="media/styleframe3.png" alt="Style frame 3" class="work-gallery-img">
+      <img src="media/styleframe4.png" alt="Style frame 4" class="work-gallery-img">
+    </div>
+    <!-- Next Project Navigation -->
+    <div class="work-next">
+      <div class="work-next-inner">
+        <span class="work-next-label">Next Project</span>
+        <a href="Paranoia.html" class="work-next-link">Paranoia →</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="work.js"></script>
+</body>
+</html>

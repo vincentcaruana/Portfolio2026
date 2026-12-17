@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cactus & Rain Poncho</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="worklight.css">
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true"></div>
+
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand-wrapper" aria-label="Back to Work">
+      <img src="media/arrow2.png" alt="Back" class="nav-arrow">
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link active">Work</a>
+      <a href="about.html" class="nav-link">About</a>
+      <div class="contact-dropdown-wrapper">
+        <button type="button" id="contact-btn" class="nav-link nav-contact" aria-expanded="false" aria-haspopup="true">Contact</button>
+      </div>
+    </div>
+  </nav>
+
+  <div id="contact-dropdown" class="contact-dropdown" role="menu">
+    <div class="contact-socials">
+      <a href="https://www.instagram.com/vrgardennn/" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="Instagram" title="Instagram">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+        </svg>
+      </a>
+      <a href="https://www.linkedin.com/in/vincent-caruana-377434396/" target="_blank" rel="noopener noreferrer" class="social-icon-link" aria-label="LinkedIn" title="LinkedIn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path>
+          <rect x="2" y="9" width="4" height="12"></rect>
+          <circle cx="4" cy="4" r="2"></circle>
+        </svg>
+      </a>
+    </div>
+    <a href="mailto:vincardesign@gmail.com" class="contact-email">vincardesign@gmail.com</a>
+  </div>
+
+  <main class="work-page">
+    <header class="work-header">
+      <h1 id="work-title" class="work-title">Cactus & Rain Poncho</h1>
+      <p id="work-subtitle" class="work-subtitle">Fashion collection for <a href="https://www.rit.edu/vignellicenter/beyond-fashion#2025" target="_blank">RIT's Beyond Fashion 2025</a></p>
+      <div class="work-meta-tags">
+        <div class="work-meta-group">
+          <div class="work-meta-tag">Role</div>
+          <ul class="work-meta-list">
+            <li>Apparel Design</li>
+            <li>Fabrication</li>
+          </ul>
+        </div>
+
+        <div class="work-meta-group">
+          <div class="work-meta-tag">Skills</div>
+          <ul class="work-meta-list">
+            <li>Sewing</li>
+            <li>Pattern Drafting</li>
+          </ul>
+        </div>
+
+        <div class="work-meta-group">
+          <div class="work-meta-tag">Team</div>
+          <ul class="work-meta-list">
+            <li>Solo</li>
+          </ul>
+        </div>
+
+        <div class="work-meta-group">
+          <div class="work-meta-tag">Duration</div>
+          <ul class="work-meta-list">
+            <li>3 weeks</li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2-Image Row -->
+    <div class="work-image-pair">
+      <img class="work-image" src="media/beyondfashion.png" alt="Cactus & Rain Poncho">
+      <img class="work-image" src="media/onbody.jpg" alt="Cactus & Rain Poncho on body">
+    </div>
+
+    <!-- 3-Image Row -->
+    <div class="work-image-trio">
+      <img class="work-image" src="media/cactus1.jpeg" alt="Cactus 1">
+      <img class="work-image" src="media/cactus2.jpeg" alt="Cactus 2">
+      <img class="work-image" src="media/RainPoncho.png" alt="Rain Poncho">
+    </div>
+
+    <!-- Concept Section -->
+    <section class="work-concept">
+      <h2 class="work-concept-heading">Concept</h2>
+      <p class="work-concept-text">
+        This look was designed for Beyond Fashion 2025, a runway show dedicated to exhibiting student work and local talent in fashion design. Both garments were created with play in mind, encouraging exploration of their different uses and styling options. <br><br>      Cactus is constructed from cotton corduroy, while the Rain Poncho is made from a waterproof nylon fabric.
+      </p>
+    </section>
+
+    <!-- Prototyping Section -->
+    <section class="work-concept">
+      <h2 class="work-concept-heading">Development</h2>
+    </section>
+
+    <div class="work-prototyping-grid">
+      <!-- Left Column: Poncho Prototype -->
+      <div class="work-prototyping-col work-prototyping-col--video">
+        <video class="work-prototyping-video" src="media/ponchoprot.mp4" autoplay loop muted playsinline preload="metadata">
+          Your browser does not support the video tag.
+        </video>
+      </div>
+
+      <!-- Right Column: Cactus Prototype -->
+      <div class="work-prototyping-col work-prototyping-col--squares">
+        <img class="work-prototyping-square" src="media/cactusprot.jpg" alt="Cactus Prototype">
+        <img class="work-prototyping-square" src="media/cactussketch.jpg" alt="Sketch">
+      </div>
+    </div>
+          <p class="work-gallery-caption2">
+        Samples and ideation sketches
+      </p>
+    <!-- Next Project Navigation -->
+    <div class="work-next">
+      <div class="work-next-inner">
+        <span class="work-next-label">Next Project</span>
+        <a href="Stacks.html" class="work-next-link">ST△CKS: Modular Playground →</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="work.js"></script>
+</body>
+</html>
