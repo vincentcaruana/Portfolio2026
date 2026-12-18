@@ -19,16 +19,16 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateSphereScale() {
     const isMobile = window.innerWidth <= 768;
     if (isMobile) {
-      sphereCssScale = 0.7;
+      sphereCssScale = 0.7; // Mobile view unchanged
     } else {
-      // Reference size ~1440x900; scales up on 4K / ultrawide, slightly down on smaller laptops
+      // Reference size ~1440x900; 20% bigger by default, capped so 4K doesn't blow up
       const widthRatio = window.innerWidth / 1440;
       const heightRatio = window.innerHeight / 900;
-      sphereCssScale = Math.max(0.75, Math.min(widthRatio, heightRatio, 2.2)) * 1.3;
+      const baseScale = Math.min(widthRatio, heightRatio) * 1.2;
+      sphereCssScale = Math.max(0.9, Math.min(baseScale, 1.8));
     }
     sphere.style.setProperty('--sphere-scale', sphereCssScale.toFixed(3));
   }
-
   updateSphereScale();
   window.addEventListener('resize', updateSphereScale);
 
