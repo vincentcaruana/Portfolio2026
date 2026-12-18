@@ -802,7 +802,7 @@ body.is-exiting .grid-bg {
 /* 4K Monitor: 2x right-side text scale */
 @media (min-width: 2560px) {
   .about-section {
-    width: min(41vw, 48rem);
+    width: min(41vw, 72.5rem);
   }
 
   .about-content h2 {
