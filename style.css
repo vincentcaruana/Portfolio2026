@@ -24,7 +24,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  padding: 1.35rem 2.5rem;
+  padding: clamp(1.35rem, 1.8vw, 3rem) clamp(2.5rem, 3.2vw, 5.5rem);
   z-index: 200;
   pointer-events: none;
   mix-blend-mode: difference;
@@ -56,7 +56,7 @@ body {
 }
 
 .nav-brand {
-  font-size: 1.6rem;
+  font-size: clamp(1.6rem, 1.85vw, 3.2rem);
   font-weight: 700;
   color: #ffffff;
   letter-spacing: -0.02em;
@@ -65,10 +65,10 @@ body {
 }
 
 .nav-subtitle {
-  font-size: 0.95rem;
+  font-size: clamp(0.95rem, 1.1vw, 1.9rem);
   font-weight: 500;
   color: #6b5c47;
-  margin-top: 0.2rem;
+  margin-top: clamp(0.2rem, 0.25vw, 0.45rem);
   letter-spacing: -0.01em;
 }
 
@@ -76,7 +76,7 @@ body {
   display: flex;
   align-items: baseline;
   flex: 1;
-  gap: 3rem;
+  gap: clamp(2.5rem, 3.5vw, 6rem);
   pointer-events: auto;
 }
 
@@ -86,7 +86,7 @@ body {
 
 .nav-link {
   font-family: inherit;
-  font-size: 1.05rem;
+  font-size: clamp(1.05rem, 1.2vw, 2.1rem);
   font-weight: 500;
   color: #6b5c47;
   text-decoration: none;
@@ -148,14 +148,14 @@ body {
 
 .contact-dropdown {
   position: fixed;
-  top: 5rem;
-  right: 2.5rem;
+  top: clamp(5rem, 6.5vw, 10.5rem);
+  right: clamp(2.5rem, 3.2vw, 5.5rem);
   z-index: 205;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.7rem;
-  padding: 0.85rem 1rem;
+  gap: clamp(0.7rem, 0.8vw, 1.4rem);
+  padding: clamp(0.85rem, 1vw, 1.7rem) clamp(1rem, 1.2vw, 2rem);
   border-radius: 0;
   border: 1px solid #cbd5e1;
   background-color: rgba(255, 255, 255, 0.5);
@@ -205,7 +205,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.85rem;
+  gap: clamp(0.85rem, 1vw, 1.7rem);
   color: #94a3b8;
 }
 
@@ -220,13 +220,18 @@ body {
   transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
 }
 
+.social-icon-link svg {
+  width: clamp(20px, 1.4vw, 34px);
+  height: clamp(20px, 1.4vw, 34px);
+}
+
 .social-icon-link:hover,
 .contact-email:hover {
   color: #0f172a;
 }
 
 .contact-email {
-  font-size: 0.88rem;
+  font-size: clamp(0.88rem, 1vw, 1.75rem);
   font-weight: 500;
   color: #94a3b8;
   text-decoration: none;
@@ -371,6 +376,7 @@ body {
 
 /* 3D Sphere Container centered at origin */
 .sphere {
+  --sphere-scale: 1;
   position: absolute;
   top: 0;
   left: 0;
@@ -378,6 +384,7 @@ body {
   height: 0;
   transform-style: preserve-3d;
   will-change: transform;
+  scale: var(--sphere-scale);
 }
 
 /* Central Sphere Core at Wire Origin */
@@ -396,7 +403,6 @@ body {
   z-index: 2;
   opacity: 0.4;
 }
-  
 
 /* Single Camera-Facing Blue Wire Container */
 .wire {
@@ -541,8 +547,12 @@ body {
 
 /* Mobile View */
 @media (max-width: 768px) {
-  .sphere {
-    scale: 0.7;
+  .project-title {
+    font-size: 1.4rem; /* 20% larger than 1.061rem */
+  }
+
+  .project-category {
+    font-size: 1rem; /* 20% larger than 0.676rem */
   }
 
   .navbar {

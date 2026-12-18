@@ -13,6 +13,25 @@ document.addEventListener('DOMContentLoaded', () => {
   const projectCategoryEl = document.getElementById('project-category');
   let titleTimeout = null;
 
+  // Dynamic viewport scaling for the 3D sphere network
+  let sphereCssScale = 1;
+
+  function updateSphereScale() {
+    const isMobile = window.innerWidth <= 768;
+    if (isMobile) {
+      sphereCssScale = 0.7;
+    } else {
+      // Reference size ~1440x900; scales up on 4K / ultrawide, slightly down on smaller laptops
+      const widthRatio = window.innerWidth / 1440;
+      const heightRatio = window.innerHeight / 900;
+      sphereCssScale = Math.max(0.75, Math.min(widthRatio, heightRatio, 2.2)) * 1.3;
+    }
+    sphere.style.setProperty('--sphere-scale', sphereCssScale.toFixed(3));
+  }
+
+  updateSphereScale();
+  window.addEventListener('resize', updateSphereScale);
+
   // Metadata array for title and project category labeling
   const projectsData = [
     { title: 'Posca Brand Reel', category: 'Motion Design', url: 'Posca.html' },
@@ -934,7 +953,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Calculate max safe scale so the selected box has at least 20% margin on each side
       const isMobile = window.innerWidth <= 768;
-      const sphereCssScale = isMobile ? 0.7 : 1;
       const perspective = 1000;
       const effectiveZ = SPHERE_RADIUS * sphereCssScale;
       const perspectiveFactor = perspective / (perspective - effectiveZ);
