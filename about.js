@@ -144,7 +144,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return getMobileFittedScale();
     }
     // 0.64 was the resting scale at 1920x1080; scale up proportionally for 4K/5K
-    return 0.64 * getDesktopScale();
+    // +30% extra boost on 4K displays
+    const fourKMultiplier = window.innerWidth >= 2560 ? 1.3 : 1;
+    return 0.64 * getDesktopScale() * fourKMultiplier;
   }
 
   // Computes the exact X offset on mobile so the projected left/right edges sit equidistant from screen edges

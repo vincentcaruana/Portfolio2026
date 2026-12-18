@@ -522,7 +522,7 @@ body.is-exiting .navbar {
   border-bottom-right-radius: 0px;
 }
 
-.box-3 .box-poster {
+.box .box-poster {
   position: absolute;
   top: 0;
   left: 0;
@@ -535,7 +535,7 @@ body.is-exiting .navbar {
   opacity: 1;
   visibility: visible;
   transition: opacity 0.4s ease, visibility 0s linear 0s, border-radius 0.3s ease;
-  border-radius: 6px;
+  border-radius: 3px; /* changed from 6px to match .box */
 }
 
 .box-anchor.selected.video-ready .box-poster,

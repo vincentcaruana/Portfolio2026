@@ -798,3 +798,35 @@ body.is-exiting .grid-bg {
   opacity: 1;
   visibility: visible;
 }
+
+/* 4K Monitor: 2x right-side text scale */
+@media (min-width: 2560px) {
+  .about-section {
+    /* Widen container so 2x text wraps nicely on the right side */
+    width: min(46vw, 72.5rem);
+  }
+
+  .about-content h2 {
+    font-size: 7rem;
+  }
+
+  .about-paragraph {
+    font-size: 2.5rem;
+  }
+
+  .about-actions {
+    gap: 1.7rem;
+    margin-top: 4rem;
+  }
+
+  .about-btn {
+    font-size: 1.9rem;
+    padding: 1.3rem 2.3rem;
+    gap: 1rem;
+  }
+
+  .about-btn-arrow {
+    width: 1.44rem;
+    height: 1.44rem;
+  }
+}
