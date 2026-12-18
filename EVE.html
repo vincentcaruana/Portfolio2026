@@ -16,7 +16,15 @@
     <a href="index.html" class="nav-brand-wrapper" aria-label="Back to Work">
       <img src="media/arrow2.png" alt="Back" class="nav-arrow">
     </a>
-    <div class="nav-links">
+    
+
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <div class="nav-links" id="nav-links">
       <a href="index.html" class="nav-link active">Work</a>
       <a href="about.html" class="nav-link">About</a>
       <div class="contact-dropdown-wrapper">
@@ -49,7 +57,7 @@
   <main class="work-page">
     <header class="work-header">
       <h1 id="work-title" class="work-title">E.V.E: Emotion Visualizer Engine</h1>
-      <p id="work-subtitle" class="work-subtitle">A hand-tracking drawing experience exploring the link between emotional expression and creativity</p>
+      <p id="work-subtitle" class="work-subtitle">A gesture-based drawing experience exploring emotional expression</p>
       <div class="work-meta-tags">
         <div class="work-meta-group">
           <div class="work-meta-tag">Role</div>
@@ -111,7 +119,9 @@
     <section class="work-concept">
       <h2 class="work-concept-heading"> </h2>
        <p class="work-concept-text">
-          The drawing system was developed in TouchDesigner with the MediaPipe plugin. Users draw by making a fist, while raising one to four fingers selects different colors. To create the painting effect, I used a feedback loop that layers shapes while following the user’s hand movements.    </section>
+          The drawing system was developed in TouchDesigner with the MediaPipe plugin. Users draw by making a fist, while raising one to four fingers selects different colors. To create the painting effect, I used a feedback loop that layers shapes while following the user’s hand movements.
+       </p>
+    </section>
     <section class="work-concept">
       <h2 class="work-concept-heading">Mood Board</h2>
     </section>  

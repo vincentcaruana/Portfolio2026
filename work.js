@@ -3,6 +3,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const navbar = document.querySelector('.navbar');
   const contactBtn = document.getElementById('contact-btn');
   const contactDropdown = document.getElementById('contact-dropdown');
+  const menuToggle = document.getElementById('menu-toggle');
+  const navLinks = document.getElementById('nav-links');
   let lastScrollY = window.scrollY;
 
   const closeContactDropdown = () => {
@@ -14,6 +16,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('scroll', () => {
     const currentScrollY = window.scrollY;
+
+    // Keep navbar visible when the mobile menu is open
+    if (navLinks && navLinks.classList.contains('open')) {
+      navbar.classList.remove('navbar--hidden');
+      lastScrollY = currentScrollY;
+      return;
+    }
 
     if (currentScrollY > lastScrollY && currentScrollY > 80) {
       navbar.classList.add('navbar--hidden');
@@ -40,6 +49,34 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.contact-dropdown-wrapper')) {
         closeContactDropdown();
+      }
+    });
+  }
+
+  // Mobile Hamburger Menu Toggle
+  if (menuToggle && navLinks) {
+    menuToggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const isOpen = navLinks.classList.toggle('open');
+      menuToggle.classList.toggle('open', isOpen);
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+
+      if (!isOpen) {
+        closeContactDropdown();
+      }
+    });
+
+    navLinks.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.navbar') && navLinks.classList.contains('open')) {
+        navLinks.classList.remove('open');
+        menuToggle.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
       }
     });
   }
@@ -86,12 +123,17 @@ document.addEventListener('DOMContentLoaded', () => {
   const updateGridCenter = () => {
     if (!gridBg || !videoEl) return;
     const rect = videoEl.getBoundingClientRect();
+    const docHeight = document.documentElement.scrollHeight;
+    const videoTop = rect.top + window.scrollY;
     const centerX = rect.left + window.scrollX + rect.width / 2;
-    const centerY = rect.top + window.scrollY + rect.height / 2;
-    const radiusX = Math.max(rect.width * 0.82, 600);
-    const radiusY = Math.max(rect.height * 0.85, 450);
+    const centerY = videoTop + rect.height / 2;
 
-    gridBg.style.height = `${document.documentElement.scrollHeight}px`;
+    const isMobile = window.innerWidth <= 768;
+    // Half of video dimensions + 50% margin around each edge on mobile
+    const radiusX = isMobile ? rect.width * 1.0 : Math.max(rect.width * 0.82, 600);
+    const radiusY = isMobile ? rect.height * 1.0 : Math.max(rect.height * 0.85, 450);
+
+    gridBg.style.height = `${docHeight}px`;
     gridBg.style.setProperty('--mask-x', `${centerX.toFixed(1)}px`);
     gridBg.style.setProperty('--mask-y', `${centerY.toFixed(1)}px`);
     gridBg.style.setProperty('--mask-rx', `${radiusX.toFixed(1)}px`);
@@ -100,6 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   updateGridCenter();
   window.addEventListener('resize', updateGridCenter, { passive: true });
+  window.addEventListener('load', updateGridCenter);
   if (videoEl) {
     videoEl.addEventListener('loadedmetadata', updateGridCenter);
   }
@@ -227,18 +270,50 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
+// 7. Span the dot grid across all hero media between .work-header and the first .work-concept
 document.addEventListener('DOMContentLoaded', () => {
   const gridBg = document.querySelector('.grid-bg');
-  const imagePair = document.querySelector('.work-image-pair');
+  const videoEl = document.getElementById('work-video');
 
-  if (!gridBg || !imagePair) return;
+  // EVE.html already uses #work-video inside the main DOMContentLoaded block
+  if (!gridBg || videoEl) return;
 
-  const updatePairGridCenter = () => {
-    const rect = imagePair.getBoundingClientRect();
-    const centerX = rect.left + window.scrollX + rect.width / 2;
-    const centerY = rect.top + window.scrollY + rect.height / 2;
-    const radiusX = Math.max(rect.width * 0.82, 600);
-    const radiusY = Math.max(rect.height * 0.85, 450);
+  const header = document.querySelector('.work-header');
+  const firstConcept = document.querySelector('.work-concept');
+  if (!header || !firstConcept) return;
+
+  // Collect every sibling element between .work-header and the first .work-concept
+  const heroElements = [];
+  let current = header.nextElementSibling;
+  while (current && current !== firstConcept) {
+    heroElements.push(current);
+    current = current.nextElementSibling;
+  }
+
+  if (heroElements.length === 0) return;
+
+  const updateHeroGrid = () => {
+    let minTop = Infinity;
+    let maxBottom = -Infinity;
+    let minLeft = Infinity;
+    let maxRight = -Infinity;
+
+    heroElements.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      minTop = Math.min(minTop, rect.top + window.scrollY);
+      maxBottom = Math.max(maxBottom, rect.bottom + window.scrollY);
+      minLeft = Math.min(minLeft, rect.left + window.scrollX);
+      maxRight = Math.max(maxRight, rect.right + window.scrollX);
+    });
+
+    const width = maxRight - minLeft;
+    const height = maxBottom - minTop;
+    const centerX = minLeft + width / 2;
+    const centerY = minTop + height / 2;
+
+    const isMobile = window.innerWidth <= 768;
+    const radiusX = isMobile ? width * 1.0 : Math.max(width * 0.82, 600);
+    const radiusY = isMobile ? height * 0.9 : Math.max(height * 0.72, 450);
 
     gridBg.style.height = `${document.documentElement.scrollHeight}px`;
     gridBg.style.setProperty('--mask-x', `${centerX.toFixed(1)}px`);
@@ -247,46 +322,21 @@ document.addEventListener('DOMContentLoaded', () => {
     gridBg.style.setProperty('--mask-ry', `${radiusY.toFixed(1)}px`);
   };
 
-  updatePairGridCenter();
-  window.addEventListener('resize', updatePairGridCenter, { passive: true });
-  window.addEventListener('pageshow', updatePairGridCenter);
-  imagePair.querySelectorAll('img').forEach((img) => {
-    if (!img.complete) {
-      img.addEventListener('load', updatePairGridCenter, { once: true });
-    }
+  updateHeroGrid();
+  window.addEventListener('resize', updateHeroGrid, { passive: true });
+  window.addEventListener('load', updateHeroGrid);
+  window.addEventListener('pageshow', updateHeroGrid);
+
+  heroElements.forEach((el) => {
+    const imgs = el.tagName === 'IMG' ? [el] : el.querySelectorAll('img');
+    imgs.forEach((img) => {
+      if (!img.complete) {
+        img.addEventListener('load', updateHeroGrid, { once: true });
+      }
+    });
   });
+
   if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(updatePairGridCenter);
-  }
-});
-
-document.addEventListener('DOMContentLoaded', () => {
-  const gridBg = document.querySelector('.grid-bg');
-  const firstImage = document.querySelector('.work-page > .work-image');
-
-  if (!gridBg || !firstImage) return;
-
-  const updateFirstImageGridCenter = () => {
-    const rect = firstImage.getBoundingClientRect();
-    const centerX = rect.left + window.scrollX + rect.width / 2;
-    const centerY = rect.top + window.scrollY + rect.height / 2;
-    const radiusX = Math.max(rect.width * 0.82, 600);
-    const radiusY = Math.max(rect.height * 0.85, 450);
-
-    gridBg.style.height = `${document.documentElement.scrollHeight}px`;
-    gridBg.style.setProperty('--mask-x', `${centerX.toFixed(1)}px`);
-    gridBg.style.setProperty('--mask-y', `${centerY.toFixed(1)}px`);
-    gridBg.style.setProperty('--mask-rx', `${radiusX.toFixed(1)}px`);
-    gridBg.style.setProperty('--mask-ry', `${radiusY.toFixed(1)}px`);
-  };
-
-  updateFirstImageGridCenter();
-  window.addEventListener('resize', updateFirstImageGridCenter, { passive: true });
-  window.addEventListener('pageshow', updateFirstImageGridCenter);
-  if (!firstImage.complete) {
-    firstImage.addEventListener('load', updateFirstImageGridCenter, { once: true });
-  }
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(updateFirstImageGridCenter);
+    document.fonts.ready.then(updateHeroGrid);
   }
 });

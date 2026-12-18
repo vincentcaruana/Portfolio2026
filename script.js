@@ -13,15 +13,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const projectCategoryEl = document.getElementById('project-category');
   let titleTimeout = null;
 
-// Metadata array for title and project category labeling
+  // Metadata array for title and project category labeling
   const projectsData = [
-    { title: 'Posca Brand Reel', category: 'Motion Design', url: 'Posca.html'},
+    { title: 'Posca Brand Reel', category: 'Motion Design', url: 'Posca.html' },
     { title: 'E.V.E: Emotion Visualizer Engine', category: 'Application Design', url: 'EVE.html' },
     { title: 'AI Toybox Studio', category: 'Installation Design', url: 'AIToyBoxStudio.html' },
-    { title: 'Cactus & Rain Poncho', category: 'Apparel Design', url: 'Cactus.html' }, 
+    { title: 'Cactus & Rain Poncho', category: 'Apparel Design', url: 'Cactus.html' },
     { title: 'Resonance', category: 'Installation Design', url: 'Resonance.html' },
     { title: 'ST△CKS: Modular Playground', category: 'Installation Design', url: 'Stacks.html' },
-    { title: 'Transcendence', category: 'Motion Design', url: 'Transcendence.html'},
+    { title: 'Transcendence', category: 'Motion Design', url: 'Transcendence.html' },
     { title: 'Paranoia', category: 'Motion Design', url: 'Paranoia.html' }
   ];
 
@@ -160,6 +160,38 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!e.target.closest('.contact-dropdown-wrapper') && contactDropdown.classList.contains('open')) {
         contactDropdown.classList.remove('open');
         contactBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  // Mobile Hamburger Menu Toggle
+  const menuToggle = document.getElementById('menu-toggle');
+  const navLinks = document.getElementById('nav-links');
+
+  if (menuToggle && navLinks) {
+    menuToggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const isOpen = navLinks.classList.toggle('open');
+      menuToggle.classList.toggle('open', isOpen);
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+
+      if (!isOpen && contactDropdown && contactDropdown.classList.contains('open')) {
+        contactDropdown.classList.remove('open');
+        contactBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    navLinks.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.navbar') && navLinks.classList.contains('open')) {
+        navLinks.classList.remove('open');
+        menuToggle.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
       }
     });
   }
@@ -876,7 +908,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const fadeT = Math.min(1, rawZoomProgress / 0.5);
         zoomOpacity = Math.max(0, 1 - easeInCubic(fadeT));
       }
-      
+
       const lifecycleFactor = introFactor * exitFactor;
       const finalOpacity = introOpacity * exitOpacity * zoomOpacity;
 
@@ -900,8 +932,28 @@ document.addEventListener('DOMContentLoaded', () => {
       const rot2 = -totalY * turnProgress;
       const rot3 = -currentRotX * turnProgress;
 
+      // Calculate max safe scale so the selected box has at least 20% margin on each side
+      const isMobile = window.innerWidth <= 768;
+      const sphereCssScale = isMobile ? 0.7 : 1;
+      const perspective = 1000;
+      const effectiveZ = SPHERE_RADIUS * sphereCssScale;
+      const perspectiveFactor = perspective / (perspective - effectiveZ);
+
+      let targetSelectScale = 1.15;
+      if (isMobile) {
+        const safeWidth = window.innerWidth * 0.8;   // 20% margin on left & right
+        const safeHeight = window.innerHeight * 0.8; // 20% margin on top & bottom
+        const renderedWidthAt1x = item.worksWidth * sphereCssScale * perspectiveFactor;
+        const renderedHeightAt1x = item.worksHeight * sphereCssScale * perspectiveFactor;
+        const maxSafeScale = Math.min(
+          safeWidth / renderedWidthAt1x,
+          safeHeight / renderedHeightAt1x
+        );
+        targetSelectScale = Math.min(1.15, maxSafeScale);
+      }
+
       const zoomScaleBoost = isZoomTarget ? (1 + zoomEase * 1.6) : 1;
-      const baseScale = (1 + (0.15 * easeP) + (0.06 * easeH)) * zoomScaleBoost;
+      const baseScale = (1 + ((targetSelectScale - 1) * easeP) + (0.06 * easeH)) * zoomScaleBoost;
       const finalScale = Math.max(0, baseScale * lifecycleFactor);
 
       const spreadFactor = !isSelected ? (1 + 0.20 * idleWeight) : 1;

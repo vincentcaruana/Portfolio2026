@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const aboutSection = document.getElementById('about-section');
   const aboutContent = aboutSection ? aboutSection.querySelector('.about-content') : null;
+  const navBrandWrapper = document.querySelector('.nav-brand-wrapper');
 
   // Captions for each box (Boxes 1–4)
   const boxCaptions = [
@@ -17,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     "a painting i made"
   ];
 
-  // Dedicated 3D coordinates around the core for Boxes 1–4 in About view
+  // Dedicated 3D coordinates around the core for Boxes 1–4 in About view (Desktop)
   const aboutPositions = [
     { x: 350, y: -280, z: 50 },   // Box 1 - me (upper right)
     { x: -200, y: -280, z: 99 },  // Box 2 - mountain (upper left)
@@ -25,13 +26,27 @@ document.addEventListener('DOMContentLoaded', () => {
     { x: 220, y: 215, z: 80 }     // Box 4 - painting (lower right)
   ];
 
+  // Mobile coordinates:
+  // Box 1 (me) centered horizontally on top
+  // Box 2 (mountain) lower left
+  // Box 3 (skate) hidden on mobile
+  // Box 4 (painting) lower right
+  const aboutPositionsMobile = [
+    { x: -20, y: -200, z: 80 },     // Box 1 - me (top center)
+    { x: -210, y: 265, z: 99 },   // Box 2 - mountain (lower left)
+    { x: 210, y: 215, z: 50 },    // Box 3 - skate (hidden on mobile)
+    { x: 210, y: 305, z: 50 }     // Box 4 - painting (lower right)
+  ];
+
+  const MOBILE_ME_SCALE_MULTIPLIER = 1.2; // Size multiplier for Box 1 (me) on mobile
+
   const SPHERE_RADIUS = 300;
   const ABOUT_BOX_SCALE = 1.56;
   const MAX_ABOUT_TILT = 5;
 
   // Hover Spring Physics Configuration (smooth, natural bounce-in)
   const HOVER_SCALE_BOOST = 0.14;              // +14% scale on hover
-  const BOTTOM_RIGHT_HOVER_SCALE_BOOST = 0.18; // +28% scale on hover for bottom-right box
+  const BOTTOM_RIGHT_HOVER_SCALE_BOOST = 0.18; // +18% scale on hover for bottom-right box
   const HOVER_Z_BOOST = 95;                    // Smooth Z lift so hovered box floats above siblings
   const SPRING_STIFFNESS = 230;                // Spring tension
   const SPRING_DAMPING = 17;                   // Underdamped for a gentle, organic overshoot & settle
@@ -69,16 +84,102 @@ document.addEventListener('DOMContentLoaded', () => {
     return t * t * t;
   }
 
+  function isMobile() {
+    return window.innerWidth <= 768;
+  }
+
+  function isMobileBoxHidden(index) {
+    return isMobile() && index === 2; // Hide skateboard (Box 3) on mobile
+  }
+
+  function getMobileBoxScaleMultiplier(index) {
+    return isMobile() && index === 0 ? MOBILE_ME_SCALE_MULTIPLIER : 1;
+  }
+
+  function getActivePositions() {
+    return isMobile() ? aboutPositionsMobile : aboutPositions;
+  }
+
+  // Matches the 2rem left/right padding on .about-section in mobile view
+  function getMobileSideMargin() {
+    return parseFloat(getComputedStyle(document.documentElement).fontSize) * 2 || 32;
+  }
+
+  // Computes the scale on mobile so the visible box network edges align with the left & right text margins
+  function getMobileFittedScale() {
+    const margin = getMobileSideMargin();
+    const targetSpan = Math.max(200, window.innerWidth - margin * 2);
+
+    let minX = Infinity;
+    let maxX = -Infinity;
+
+    for (let i = 0; i < aboutPositionsMobile.length; i++) {
+      if (isMobileBoxHidden(i)) continue;
+      const pos = aboutPositionsMobile[i];
+      const item = boxData[i];
+      const mobileMult = getMobileBoxScaleMultiplier(i);
+      const halfW = (item ? item.aboutWidth : 250) * 0.5 * ABOUT_BOX_SCALE * mobileMult;
+      minX = Math.min(minX, pos.x - halfW);
+      maxX = Math.max(maxX, pos.x + halfW);
+    }
+
+    const baseSpan = Math.max(1, maxX - minX);
+    // Include a small perspective compensation factor (~0.92) since positive z scales boxes slightly up
+    const fittedScale = (targetSpan / baseSpan) * 0.92;
+    return Math.max(0.32, Math.min(0.64, fittedScale));
+  }
+
   function getResponsiveAboutScale() {
+    if (isMobile()) {
+      return getMobileFittedScale();
+    }
     return Math.max(
       0.40,
       Math.min(0.64, window.innerWidth / 1900, window.innerHeight / 1220)
     );
   }
 
+  // Computes the exact X offset on mobile so the projected left/right edges sit equidistant from screen edges
+  function getTargetSphereX() {
+    if (!isMobile()) {
+      return -window.innerWidth * 0.22;
+    }
+
+    const S = getResponsiveAboutScale();
+    let minScreenX = Infinity;
+    let maxScreenX = -Infinity;
+
+    for (let i = 0; i < aboutPositionsMobile.length; i++) {
+      if (isMobileBoxHidden(i)) continue;
+      const pos = aboutPositionsMobile[i];
+      const item = boxData[i];
+      const mobileMult = getMobileBoxScaleMultiplier(i);
+      const halfW = (item ? item.aboutWidth : 250) * 0.5 * ABOUT_BOX_SCALE * mobileMult;
+      const wz = pos.z * S;
+      const persp = 1000 / Math.max(100, 1000 - wz);
+
+      const leftEdge = (pos.x - halfW) * S * persp;
+      const rightEdge = (pos.x + halfW) * S * persp;
+
+      minScreenX = Math.min(minScreenX, leftEdge);
+      maxScreenX = Math.max(maxScreenX, rightEdge);
+    }
+
+    // Shift sphere so the midpoint of the projected edges is at x = 0
+    return -((minScreenX + maxScreenX) * 0.5);
+  }
+
+  function getTargetSphereY() {
+    return isMobile() ? window.innerHeight * 0.03 : window.innerHeight * 0.07;
+  }
+
   // Start directly at the target position (no horizontal slide-in)
-  let currentSphereX = -window.innerWidth * 0.22;
-  let currentSphereY = window.innerHeight * 0.07;
+  const boxData = [];
+  const wirePaths = [];
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  let currentSphereX = getTargetSphereX();
+  let currentSphereY = getTargetSphereY();
   let currentSphereScale = getResponsiveAboutScale();
 
   // Mouse tracking state for subtle About view box tilt & cursor-caption positioning
@@ -86,10 +187,6 @@ document.addEventListener('DOMContentLoaded', () => {
   let mouseY = window.innerHeight * 0.5;
   let hasMouseMoved = false;
   let lastFrameTime = null;
-
-  const boxData = [];
-  const wirePaths = [];
-  const svgNS = 'http://www.w3.org/2000/svg';
 
   function positionCursorCaption(x, y) {
     if (!boxCaption) return;
@@ -168,6 +265,9 @@ document.addEventListener('DOMContentLoaded', () => {
     exitTargetUrl = url;
     exitStartTime = performance.now();
     document.body.classList.add('is-exiting');
+    if (navBrandWrapper) {
+      navBrandWrapper.classList.add('is-exiting');
+    }
     updateHoverUI();
 
     const totalExitMs = (EXIT_DURATION + (boxData.length - 1) * EXIT_STAGGER + 0.12) * 1000;
@@ -210,6 +310,68 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // Mobile Hamburger Menu Toggle
+  const menuToggle = document.getElementById('menu-toggle');
+  const navLinks = document.getElementById('nav-links');
+
+  if (menuToggle && navLinks) {
+    menuToggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const isOpen = navLinks.classList.toggle('open');
+      menuToggle.classList.toggle('open', isOpen);
+      menuToggle.setAttribute('aria-expanded', String(isOpen));
+
+      if (!isOpen && contactDropdown && contactDropdown.classList.contains('open')) {
+        contactDropdown.classList.remove('open');
+        contactBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    navLinks.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.navbar') && navLinks.classList.contains('open')) {
+        navLinks.classList.remove('open');
+        menuToggle.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+
+  // Hide navbar on scroll down, show on scroll up
+  const navbar = document.querySelector('.navbar');
+  let lastScrollY = window.scrollY;
+  const SCROLL_THRESHOLD = 10;
+
+  window.addEventListener('scroll', () => {
+    if (!navbar) return;
+
+    const currentScrollY = window.scrollY;
+
+    // Keep navbar visible when the mobile menu is open or at the very top
+    if (currentScrollY <= 10 || (navLinks && navLinks.classList.contains('open'))) {
+      navbar.classList.remove('nav-hidden');
+      lastScrollY = currentScrollY;
+      return;
+    }
+
+    if (Math.abs(currentScrollY - lastScrollY) < SCROLL_THRESHOLD) return;
+
+    if (currentScrollY > lastScrollY) {
+      // Scrolling down
+      navbar.classList.add('nav-hidden');
+    } else {
+      // Scrolling up
+      navbar.classList.remove('nav-hidden');
+    }
+
+    lastScrollY = currentScrollY;
+  }, { passive: true });
+
   // Handle browser back/forward cache restoration
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) {
@@ -217,6 +379,9 @@ document.addEventListener('DOMContentLoaded', () => {
       exitTargetUrl = null;
       introStartTime = performance.now();
       document.body.classList.remove('is-exiting');
+      if (navBrandWrapper) {
+        navBrandWrapper.classList.remove('is-exiting');
+      }
       if (aboutSection) {
         aboutSection.classList.add('visible');
       }
@@ -337,7 +502,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateAboutLayout() {
     if (!aboutSection || !aboutContent) return;
 
-    if (window.innerWidth <= 768) {
+    if (isMobile()) {
       aboutContent.style.marginTop = '';
       return;
     }
@@ -379,9 +544,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const isExiting = exitStartTime !== null;
     const exitElapsed = isExiting ? Math.max(0, (timestamp - exitStartTime) * 0.001) : 0;
 
-    const targetSphereX = -window.innerWidth * 0.22;
-    const targetSphereY = window.innerHeight * 0.07;
+    const targetSphereX = getTargetSphereX();
+    const targetSphereY = getTargetSphereY();
     const targetSphereScale = getResponsiveAboutScale();
+    const activePositions = getActivePositions();
 
     currentSphereX += (targetSphereX - currentSphereX) * 0.08;
     currentSphereY += (targetSphereY - currentSphereY) * 0.08;
@@ -417,6 +583,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const totalBoxes = boxData.length;
 
     boxData.forEach((item, index) => {
+      // Hide skateboard box and wire on mobile
+      if (isMobileBoxHidden(index)) {
+        item.anchorEl.style.display = 'none';
+        item.wireEl.style.display = 'none';
+        return;
+      } else {
+        item.anchorEl.style.display = '';
+        item.wireEl.style.display = '';
+      }
+
       let popFactor = 0;
       let spinAngleDeg = 0;
       let introOpacity = 0;
@@ -467,19 +643,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const scaleBoost = index === 3 ? BOTTOM_RIGHT_HOVER_SCALE_BOOST : HOVER_SCALE_BOOST;
       const hoverScaleMultiplier = 1 + scaleBoost * item.hoverSpring;
-      const finalScale = Math.max(0, ABOUT_BOX_SCALE * popFactor * hoverScaleMultiplier);
+      const mobileScaleMultiplier = getMobileBoxScaleMultiplier(index);
+      const finalScale = Math.max(0, ABOUT_BOX_SCALE * mobileScaleMultiplier * popFactor * hoverScaleMultiplier);
 
       // Gentle ambient float
       const aboutFloatX = Math.sin(timeSec * 0.7 + index * 2.1) * 7;
       const aboutFloatY = Math.cos(timeSec * 0.6 + index * 1.7) * 6;
 
-      const baseX = (item.aboutX + aboutFloatX) * popFactor;
-      const baseY = (item.aboutY + aboutFloatY) * popFactor;
+      const activePos = activePositions[index] || { x: item.aboutX, y: item.aboutY, z: item.aboutZ };
+      const baseX = (activePos.x + aboutFloatX) * popFactor;
+      const baseY = (activePos.y + aboutFloatY) * popFactor;
 
       // Rotate each box's position around the Z axis
       const currentAnchorX = baseX * cosA - baseY * sinA;
       let currentAnchorY = baseX * sinA + baseY * cosA;
-      const currentAnchorZ = item.aboutZ * popFactor;
+      const currentAnchorZ = activePos.z * popFactor;
 
       // Smoothly lift Z along the same spring so perspective amplification never snaps
       const zBoost = HOVER_Z_BOOST * Math.max(0, item.hoverSpring);

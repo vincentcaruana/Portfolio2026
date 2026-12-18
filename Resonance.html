@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Transcendence</title>
+  <title>Resonance</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,7 +16,14 @@
     <a href="index.html" class="nav-brand-wrapper" aria-label="Back to Work">
       <img src="media/arrow2.png" alt="Back" class="nav-arrow">
     </a>
-    <div class="nav-links">
+
+    <button type="button" id="menu-toggle" class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <div class="nav-links" id="nav-links">
       <a href="index.html" class="nav-link active">Work</a>
       <a href="about.html" class="nav-link">About</a>
       <div class="contact-dropdown-wrapper">
@@ -48,7 +55,7 @@
   <main class="work-page">
     <header class="work-header">
       <h1 id="work-title" class="work-title">Resonance</h1>
-      <p id="work-subtitle" class="work-subtitle">Audio-reactive visuals for <a href="https://www.instagram.com/sweater.vest.arrest/" target="_blank">SweaterVest Arrest</a> live performance</p>
+      <p id="work-subtitle" class="work-subtitle">Audio-reactive visualizer for a <a href="https://www.instagram.com/sweater.vest.arrest/" target="_blank">SweaterVest Arrest</a> live performance</p>
       <div class="work-meta-tags">
         <div class="work-meta-group">
           <div class="work-meta-tag">Role</div>
@@ -91,10 +98,10 @@
     <section class="work-concept">
       <h2 class="work-concept-heading">Concept</h2>
       <p class="work-concept-text">
-Resonance is an audio-reactive visualizer driven by live guitar input. Using dynamic visuals, this system translates the high-energy moments of a performance into powerful climaxes while also heightening the tension of the more quiet moments as well.
+Resonance is an audio-reactive visualizer that responds to live guitar input. Using dynamic visuals, this system translates high-energy moments of a performance into powerful climaxes while also heightening the tension of the more quiet moments as well.
       <br>
       <br>
-The guitar input is routed through an audio interface and directly into TouchDesigner, where real-time visuals are generated and projected onto the performance space. This system reacts accordingly to both the timing and strength of each strum.      </p>
+Guitar input is routed through an audio interface and directly into TouchDesigner, where real-time visuals are generated and projected onto the performance space. This system reacts accordingly to both the timing and strength of each strum.      </p>
     </section>
 
     <section class="work-concept">
