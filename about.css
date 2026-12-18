@@ -4,6 +4,14 @@
   padding: 0;
 }
 
+/* Scale root rem proportionally on screens larger than 1080p */
+@media (min-width: 1921px) {
+  html {
+    /* 16px at 1920px -> 32px at 3840px */
+    font-size: calc(16px * (100vw / 1920));
+  }
+}
+
 body {
   font-family: 'Manrope', sans-serif;
   background-color: #ffffff;
@@ -250,7 +258,7 @@ body.is-exiting .navbar {
   top: 0;
   bottom: 0;
   right: 3vw;
-  width: min(105vw, 580px);
+  width: min(105vw, 36.25rem);
   overflow: hidden;
   padding-right: 0.75rem;
   z-index: 40;
@@ -374,7 +382,8 @@ body.is-exiting .about-section .about-content {
   position: relative;
   overflow: hidden;
   touch-action: none;
-  perspective: 1000px;
+  /* Scales 1000px at 1080p up to 2000px at 4K to match JS perspective */
+  perspective: 62.5rem;
   perspective-origin: 50% 50%;
   z-index: 1;
 }
@@ -766,10 +775,12 @@ body.is-exiting .grid-bg {
   opacity: 0;
 }
 
-.box-anchor:hover .box,
-.box:hover {
-  border-color: rgba(255, 255, 255, 0.6);
-  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.28);
+@media (min-width: 769px) and (hover: hover) {
+  .box-anchor:hover .box,
+  .box:hover {
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.28);
+  }
 }
 
 .box-about-img {

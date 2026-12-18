@@ -302,10 +302,11 @@ body.is-exiting .navbar {
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Rotate arrow slightly when hovering over the selected card or its title bar */
-.box-anchor.selected .box:hover .project-arrow,
-.box-anchor.selected .project-info:hover .project-arrow {
-  transform: rotate(18deg);
+@media (min-width: 769px) and (hover: hover) {
+  .box-anchor.selected .box:hover .project-arrow,
+  .box-anchor.selected .project-info:hover .project-arrow {
+    transform: rotate(18deg);
+  }
 }
 
 /* 3D Canvas Viewport */

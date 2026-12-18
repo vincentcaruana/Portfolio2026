@@ -100,6 +100,16 @@ document.addEventListener('DOMContentLoaded', () => {
     return isMobile() ? aboutPositionsMobile : aboutPositions;
   }
 
+  // Reference viewport scale relative to 1920x1080 so 4K scales proportionally
+  function getDesktopScale() {
+    return Math.max(0.40, Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
+  }
+
+  // Consistent perspective across resolutions (matches CSS perspective: 62.5rem)
+  function getActivePerspective() {
+    return isMobile() ? 1000 : 1000 * getDesktopScale();
+  }
+
   // Matches the 2rem left/right padding on .about-section in mobile view
   function getMobileSideMargin() {
     return parseFloat(getComputedStyle(document.documentElement).fontSize) * 2 || 32;
@@ -133,10 +143,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isMobile()) {
       return getMobileFittedScale();
     }
-    return Math.max(
-      0.40,
-      Math.min(0.64, window.innerWidth / 1900, window.innerHeight / 1220)
-    );
+    // 0.64 was the resting scale at 1920x1080; scale up proportionally for 4K/5K
+    return 0.64 * getDesktopScale();
   }
 
   // Computes the exact X offset on mobile so the projected left/right edges sit equidistant from screen edges
@@ -146,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const S = getResponsiveAboutScale();
+    const perspDist = getActivePerspective();
     let minScreenX = Infinity;
     let maxScreenX = -Infinity;
 
@@ -156,7 +165,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const mobileMult = getMobileBoxScaleMultiplier(i);
       const halfW = (item ? item.aboutWidth : 250) * 0.5 * ABOUT_BOX_SCALE * mobileMult;
       const wz = pos.z * S;
-      const persp = 1000 / Math.max(100, 1000 - wz);
+      const persp = perspDist / Math.max(100, perspDist - wz);
 
       const leftEdge = (pos.x - halfW) * S * persp;
       const rightEdge = (pos.x + halfW) * S * persp;
@@ -194,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function updateHoverUI() {
-    if (exitStartTime !== null) {
+    if (exitStartTime !== null || isMobile()) {
       document.body.classList.remove('has-hovered-box');
       if (boxCaption) boxCaption.classList.remove('visible');
       return;
@@ -442,6 +451,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     box.addEventListener('pointerenter', (e) => {
+      if (isMobile() || e.pointerType === 'touch') return;
       mouseX = e.clientX;
       mouseY = e.clientY;
       hasMouseMoved = true;
@@ -451,6 +461,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     box.addEventListener('pointerleave', () => {
+      if (isMobile()) return;
       item.isHovered = false;
       box.classList.remove('is-hovered-box');
       updateHoverUI();
@@ -479,6 +490,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getAboutSphereVerticalBounds() {
     const S = getResponsiveAboutScale();
+    const perspDist = getActivePerspective();
     const sphereY = window.innerHeight * 0.07;
     let top = Infinity;
     let bottom = -Infinity;
@@ -488,7 +500,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const item = boxData[i];
       const boxH = item ? item.aboutHeight : 214;
       const wz = pos.z * S;
-      const persp = 1000 / Math.max(100, 1000 - wz);
+      const persp = perspDist / Math.max(100, perspDist - wz);
       const centerScreenY = (window.innerHeight * 0.5) + (sphereY + pos.y * S) * persp;
       const halfScreenH = (boxH * 0.5 * ABOUT_BOX_SCALE * S) * persp;
 
@@ -548,6 +560,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const targetSphereY = getTargetSphereY();
     const targetSphereScale = getResponsiveAboutScale();
     const activePositions = getActivePositions();
+    const perspDist = getActivePerspective();
 
     currentSphereX += (targetSphereX - currentSphereX) * 0.08;
     currentSphereY += (targetSphereY - currentSphereY) * 0.08;
@@ -626,7 +639,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // Integrate underdamped spring for hover bounce-in & settle
-      const hoverTarget = item.isHovered && !isExiting ? 1 : 0;
+      const hoverTarget = item.isHovered && !isExiting && !isMobile() ? 1 : 0;
       const springForce = (hoverTarget - item.hoverSpring) * SPRING_STIFFNESS;
       const dampingForce = item.hoverVel * SPRING_DAMPING;
       item.hoverVel += (springForce - dampingForce) * dt;
@@ -668,8 +681,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (index === 3) {
         const baseWz = currentAnchorZ * currentSphereScale;
         const activeWz = activeZ * currentSphereScale;
-        const basePersp = 1000 / Math.max(100, 1000 - baseWz);
-        const activePersp = 1000 / Math.max(100, 1000 - activeWz);
+        const basePersp = perspDist / Math.max(100, perspDist - baseWz);
+        const activePersp = perspDist / Math.max(100, perspDist - activeWz);
 
         const halfH = item.aboutHeight * 0.5 * ABOUT_BOX_SCALE * popFactor;
         const baseBottomWorld = (currentAnchorY + halfH) * currentSphereScale * basePersp;
@@ -686,11 +699,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const wy = currentSphereY + currentAnchorY * currentSphereScale;
       const wz = activeZ * currentSphereScale;
 
-      const persp = 1000 / Math.max(100, 1000 - wz);
+      const persp = perspDist / Math.max(100, perspDist - wz);
       const boxScreenX = (window.innerWidth * 0.5) + wx * persp;
       const boxScreenY = (window.innerHeight * 0.5) + wy * persp;
 
-      if (hasMouseMoved && !isExiting) {
+      if (hasMouseMoved && !isExiting && !isMobile()) {
         const dx = mouseX - boxScreenX;
         const dy = mouseY - boxScreenY;
 
