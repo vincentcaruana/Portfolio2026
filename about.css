@@ -803,7 +803,7 @@ body.is-exiting .grid-bg {
 @media (min-width: 2560px) {
   .about-section {
     /* Widen container so 2x text wraps nicely on the right side */
-    width: min(46vw, 72.5rem);
+    width: min(40vw, 62rem);
   }
 
   .about-content h2 {
