@@ -139,14 +139,12 @@ document.addEventListener('DOMContentLoaded', () => {
     return Math.max(0.32, Math.min(0.64, fittedScale));
   }
 
-  function getResponsiveAboutScale() {
+function getResponsiveAboutScale() {
     if (isMobile()) {
       return getMobileFittedScale();
     }
-    // 0.64 was the resting scale at 1920x1080; scale up proportionally for 4K/5K
-    // Reduce by 20% on 4K monitors so the box network fits comfortably
     const is4K = window.innerWidth >= 2560 || window.innerHeight >= 1440;
-    const baseScale = is4K ? 0.64 * 0.8 : 0.64;
+    const baseScale = is4K ? 0.64 * 1.3 : 0.64 * 1.3;
     return baseScale * getDesktopScale();
   }
 

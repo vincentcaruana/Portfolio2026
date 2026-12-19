@@ -805,8 +805,7 @@ body.is-exiting .grid-bg {
     width: min(41vw, 72.5rem);
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
-    padding-bottom: 6vh; /* Adjust this value to match the exact bottom gap you want */
+    justify-content: center;
   }
 
   .about-content h2 {
@@ -814,7 +813,7 @@ body.is-exiting .grid-bg {
   }
 
   .about-paragraph {
-    font-size: 1.5rem;
+    font-size: 2.2rem;
   }
 
   .about-actions {
