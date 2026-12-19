@@ -799,10 +799,14 @@ body.is-exiting .grid-bg {
   visibility: visible;
 }
 
-/* 4K Monitor: 2x right-side text scale */
+/* 4K Monitor: Keep right-side text aligned near the bottom instead of double-scaling */
 @media (min-width: 2560px) {
   .about-section {
     width: min(41vw, 72.5rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 6vh; /* Adjust this value to match the exact bottom gap you want */
   }
 
   .about-content h2 {

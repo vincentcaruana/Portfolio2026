@@ -144,7 +144,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return getMobileFittedScale();
     }
     // 0.64 was the resting scale at 1920x1080; scale up proportionally for 4K/5K
-    return 0.64 * getDesktopScale();
+    // Reduce by 20% on 4K monitors so the box network fits comfortably
+    const is4K = window.innerWidth >= 2560 || window.innerHeight >= 1440;
+    const baseScale = is4K ? 0.64 * 0.8 : 0.64;
+    return baseScale * getDesktopScale();
   }
 
   // Computes the exact X offset on mobile so the projected left/right edges sit equidistant from screen edges
@@ -511,10 +514,10 @@ document.addEventListener('DOMContentLoaded', () => {
     return { top, bottom };
   }
 
-  function updateAboutLayout() {
+function updateAboutLayout() {
     if (!aboutSection || !aboutContent) return;
 
-    if (isMobile()) {
+    if (isMobile() || window.innerWidth >= 2560) {
       aboutContent.style.marginTop = '';
       return;
     }

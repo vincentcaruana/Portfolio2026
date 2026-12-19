@@ -1,300 +1,162 @@
 document.addEventListener('DOMContentLoaded', () => {
+  const viewport = document.getElementById('viewport');
+  const world = document.getElementById('world');
   const sphere = document.getElementById('sphere');
-  const gridBg = document.querySelector('.grid-bg');
   const anchors = document.querySelectorAll('.box-anchor');
   const centerCore = sphere.querySelector('.center-core');
-  const boxCaption = document.getElementById('box-caption');
-  const boxCaptionInner = document.getElementById('box-caption-inner');
-
-  const aboutSection = document.getElementById('about-section');
-  const aboutContent = aboutSection ? aboutSection.querySelector('.about-content') : null;
+  const gridBg = document.querySelector('.grid-bg');
   const navBrandWrapper = document.querySelector('.nav-brand-wrapper');
 
-  // Captions for each box (Boxes 1–4)
-  const boxCaptions = [
-    "that's me :)",
-    "a picture i took at letchworth state park",
-    "fun fact: i love skateboarding!",
-    "a painting i made"
+  // Project Info overlay elements
+  const projectInfoEl = document.getElementById('project-info');
+  const projectTitleEl = document.getElementById('project-title');
+  const projectCategoryEl = document.getElementById('project-category');
+  let titleTimeout = null;
+
+  // Dynamic viewport scaling for the 3D sphere network
+  let sphereCssScale = 1;
+
+  function updateSphereScale() {
+    const isMobile = window.innerWidth <= 768;
+    if (isMobile) {
+      sphereCssScale = 0.7; // Mobile view unchanged
+    } else {
+      // Reference size ~1440x900; 20% bigger by default, capped so 4K doesn't blow up
+      const widthRatio = window.innerWidth / 1440;
+      const heightRatio = window.innerHeight / 900;
+      const baseScale = Math.min(widthRatio, heightRatio) * 1.2;
+      sphereCssScale = Math.max(0.9, Math.min(baseScale, 1.8));
+    }
+    sphere.style.setProperty('--sphere-scale', sphereCssScale.toFixed(3));
+  }
+  updateSphereScale();
+  window.addEventListener('resize', updateSphereScale);
+
+  // Metadata array for title and project category labeling
+  const projectsData = [
+    { title: 'Posca Brand Reel', category: 'Motion Design', url: 'Posca.html' },
+    { title: 'E.V.E: Emotion Visualizer Engine', category: 'Application Design', url: 'EVE.html' },
+    { title: 'AI Toybox Studio', category: 'Installation Design', url: 'AIToyBoxStudio.html' },
+    { title: 'Cactus & Rain Poncho', category: 'Apparel Design', url: 'Cactus.html' },
+    { title: 'Resonance', category: 'Installation Design', url: 'Resonance.html' },
+    { title: 'ST△CKS: Modular Playground', category: 'Installation Design', url: 'Stacks.html' },
+    { title: 'Transcendence', category: 'Motion Design', url: 'Transcendence.html' },
+    { title: 'Paranoia', category: 'Motion Design', url: 'Paranoia.html' }
   ];
 
-  // Dedicated 3D coordinates around the core for Boxes 1–4 in About view (Desktop)
-  const aboutPositions = [
-    { x: 350, y: -280, z: 50 },   // Box 1 - me (upper right)
-    { x: -200, y: -280, z: 99 },  // Box 2 - mountain (upper left)
-    { x: -150, y: 150, z: 144 },  // Box 3 - skate (lower left)
-    { x: 220, y: 215, z: 80 }     // Box 4 - painting (lower right)
-  ];
-
-  // Mobile coordinates:
-  // Box 1 (me) centered horizontally on top
-  // Box 2 (mountain) lower left
-  // Box 3 (skate) hidden on mobile
-  // Box 4 (painting) lower right
-  const aboutPositionsMobile = [
-    { x: -20, y: -200, z: 80 },     // Box 1 - me (top center)
-    { x: -210, y: 265, z: 99 },   // Box 2 - mountain (lower left)
-    { x: 210, y: 215, z: 50 },    // Box 3 - skate (hidden on mobile)
-    { x: 210, y: 305, z: 50 }     // Box 4 - painting (lower right)
-  ];
-
-  const MOBILE_ME_SCALE_MULTIPLIER = 1.2; // Size multiplier for Box 1 (me) on mobile
-
+  // Sphere Layout Configuration
   const SPHERE_RADIUS = 300;
-  const ABOUT_BOX_SCALE = 1.56;
-  const MAX_ABOUT_TILT = 5;
+  const totalBoxes = anchors.length;
 
-  // Hover Spring Physics Configuration (smooth, natural bounce-in)
-  const HOVER_SCALE_BOOST = 0.14;              // +14% scale on hover
-  const BOTTOM_RIGHT_HOVER_SCALE_BOOST = 0.18; // +18% scale on hover for bottom-right box
-  const HOVER_Z_BOOST = 95;                    // Smooth Z lift so hovered box floats above siblings
-  const SPRING_STIFFNESS = 230;                // Spring tension
-  const SPRING_DAMPING = 17;                   // Underdamped for a gentle, organic overshoot & settle
+  // Rotation & Selection State
+  let targetRotX = -5;
+  let targetRotY = 0;
+  let currentRotX = -25;
+  let currentRotY = -180;
 
-  // Intro Pop-In & Individual Clockwise Spin Configuration
+  const AUTO_ROTATE_SPEED = 0.05;
+  let isAutoRotating = true;
+  let selectedIndex = null;
+  let idleWeight = 0;
+
+  // Symmetrical Intro & Exit Animation Configuration
   let introStartTime = null;
   const INTRO_DELAY = 0.25;
-  const INTRO_DURATION = 0.95;   // Extended duration for a smoother deceleration tail
-  const INTRO_STAGGER = 0.12;    // Stagger between each box
-  const BOX_SPIN_RANGE = -140;   // Degrees of clockwise orbital sweep (negative -> 0 = clockwise)
+  const ANIM_DURATION = 0.85;
+  const ANIM_STAGGER = 0.04;
+  const SPIN_DURATION = 1.35;
+  const TOTAL_TRANSITION_TIME = ANIM_DURATION + (totalBoxes - 1) * ANIM_STAGGER;
 
-  // Exit Animation State (mirrors intro sequence)
+  let isExiting = false;
   let exitStartTime = null;
-  let exitTargetUrl = null;
-  const EXIT_DURATION = 0.72;
-  const EXIT_STAGGER = 0.112;
 
-  function easeOutBack(t) {
-    const c1 = 0.85; // Softer overshoot for a gentler settle
-    const c3 = c1 + 1;
-    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
-  }
+  // Zoom-In Exit State (when clicking an already-selected box)
+  let isZoomExiting = false;
+  let zoomExitStartTime = null;
+  let zoomExitIndex = null;
+  const ZOOM_EXIT_DURATION = 0.85;
 
-  function easeInBack(t) {
-    const c1 = 1.70158;
-    const c3 = c1 + 1;
-    return c3 * t * t * t - c1 * t * t;
-  }
-
-  function easeOutExpo(t) {
-    return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
   }
 
   function easeInCubic(t) {
     return t * t * t;
   }
 
-  function isMobile() {
-    return window.innerWidth <= 768;
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   }
 
-  function isMobileBoxHidden(index) {
-    return isMobile() && index === 2; // Hide skateboard (Box 3) on mobile
-  }
-
-  function getMobileBoxScaleMultiplier(index) {
-    return isMobile() && index === 0 ? MOBILE_ME_SCALE_MULTIPLIER : 1;
-  }
-
-  function getActivePositions() {
-    return isMobile() ? aboutPositionsMobile : aboutPositions;
-  }
-
-  // Reference viewport scale relative to 1920x1080 so 4K scales proportionally
-  function getDesktopScale() {
-    return Math.max(0.40, Math.min(window.innerWidth / 1920, window.innerHeight / 1080));
-  }
-
-  // Consistent perspective across resolutions (matches CSS perspective: 62.5rem)
-  function getActivePerspective() {
-    return isMobile() ? 1000 : 1000 * getDesktopScale();
-  }
-
-  // Matches the 2rem left/right padding on .about-section in mobile view
-  function getMobileSideMargin() {
-    return parseFloat(getComputedStyle(document.documentElement).fontSize) * 2 || 32;
-  }
-
-  // Computes the scale on mobile so the visible box network edges align with the left & right text margins
-  function getMobileFittedScale() {
-    const margin = getMobileSideMargin();
-    const targetSpan = Math.max(200, window.innerWidth - margin * 2);
-
-    let minX = Infinity;
-    let maxX = -Infinity;
-
-    for (let i = 0; i < aboutPositionsMobile.length; i++) {
-      if (isMobileBoxHidden(i)) continue;
-      const pos = aboutPositionsMobile[i];
-      const item = boxData[i];
-      const mobileMult = getMobileBoxScaleMultiplier(i);
-      const halfW = (item ? item.aboutWidth : 250) * 0.5 * ABOUT_BOX_SCALE * mobileMult;
-      minX = Math.min(minX, pos.x - halfW);
-      maxX = Math.max(maxX, pos.x + halfW);
-    }
-
-    const baseSpan = Math.max(1, maxX - minX);
-    // Include a small perspective compensation factor (~0.92) since positive z scales boxes slightly up
-    const fittedScale = (targetSpan / baseSpan) * 0.92;
-    return Math.max(0.32, Math.min(0.64, fittedScale));
-  }
-
-  function getResponsiveAboutScale() {
-    if (isMobile()) {
-      return getMobileFittedScale();
-    }
-    // 0.64 was the resting scale at 1920x1080; scale up proportionally for 4K/5K
-    // Reduced 20% on 4K displays (1.3 * 0.8 = 1.04)
-    const fourKMultiplier = window.innerWidth >= 2560 ? 1.04 : 1;
-    return 0.832 * getDesktopScale() * fourKMultiplier;
-  }
-
-  // Computes the exact X offset on mobile so the projected left/right edges sit equidistant from screen edges
-  function getTargetSphereX() {
-    if (!isMobile()) {
-      return -window.innerWidth * 0.22;
-    }
-
-    const S = getResponsiveAboutScale();
-    const perspDist = getActivePerspective();
-    let minScreenX = Infinity;
-    let maxScreenX = -Infinity;
-
-    for (let i = 0; i < aboutPositionsMobile.length; i++) {
-      if (isMobileBoxHidden(i)) continue;
-      const pos = aboutPositionsMobile[i];
-      const item = boxData[i];
-      const mobileMult = getMobileBoxScaleMultiplier(i);
-      const halfW = (item ? item.aboutWidth : 250) * 0.5 * ABOUT_BOX_SCALE * mobileMult;
-      const wz = pos.z * S;
-      const persp = perspDist / Math.max(100, perspDist - wz);
-
-      const leftEdge = (pos.x - halfW) * S * persp;
-      const rightEdge = (pos.x + halfW) * S * persp;
-
-      minScreenX = Math.min(minScreenX, leftEdge);
-      maxScreenX = Math.max(maxScreenX, rightEdge);
-    }
-
-    // Shift sphere so the midpoint of the projected edges is at x = 0
-    return -((minScreenX + maxScreenX) * 0.5);
-  }
-
-  function getTargetSphereY() {
-    return isMobile() ? window.innerHeight * 0.03 : window.innerHeight * 0.07;
-  }
-
-  // Start directly at the target position (no horizontal slide-in)
-  const boxData = [];
-  const wirePaths = [];
-  const svgNS = 'http://www.w3.org/2000/svg';
-
-  let currentSphereX = getTargetSphereX();
-  let currentSphereY = getTargetSphereY();
-  let currentSphereScale = getResponsiveAboutScale();
-
-  // Mouse tracking state for subtle About view box tilt & cursor-caption positioning
-  let mouseX = window.innerWidth * 0.5;
-  let mouseY = window.innerHeight * 0.5;
-  let hasMouseMoved = false;
-  let lastFrameTime = null;
-
-  function positionCursorCaption(x, y) {
-    if (!boxCaption) return;
-    boxCaption.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-  }
-
-  function updateHoverUI() {
-    if (exitStartTime !== null || isMobile()) {
-      document.body.classList.remove('has-hovered-box');
-      if (boxCaption) boxCaption.classList.remove('visible');
-      return;
-    }
-
-    const hoveredItem = boxData.find((item) => item.isHovered);
-    if (hoveredItem) {
-      document.body.classList.add('has-hovered-box');
-      if (boxCaption && boxCaptionInner) {
-        const textChanged = boxCaptionInner.textContent !== hoveredItem.caption;
-        boxCaptionInner.textContent = hoveredItem.caption;
-        positionCursorCaption(mouseX, mouseY);
-
-        if (textChanged && boxCaption.classList.contains('visible')) {
-          // Retrigger bounce when moving directly between two boxes
-          boxCaption.classList.remove('visible');
-          void boxCaptionInner.offsetWidth;
-        }
-        boxCaption.classList.add('visible');
-      }
-    } else {
-      document.body.classList.remove('has-hovered-box');
-      if (boxCaption) {
-        boxCaption.classList.remove('visible');
-      }
-    }
-  }
-
-  function updateBoxDimensions(anchor, width, height) {
-    anchor.style.width = `${width}px`;
-    anchor.style.height = `${height}px`;
-    anchor.style.marginLeft = `-${width / 2}px`;
-    anchor.style.marginTop = `-${height / 2}px`;
-  }
-
-  function applyAboutImageAspectRatio(item, img) {
-    if (item.aboutAspectSet || !img || !img.naturalWidth || !img.naturalHeight) return;
-    const rawAspect = img.naturalWidth / img.naturalHeight;
-    const aspect = Math.max(0.5, Math.min(2.2, rawAspect));
-    // Give me.jpg (index 0) a larger focal footprint while keeping the others balanced (~250x250)
-    const targetArea = item.index === 0 ? 96000 : 62500;
-    const boxHeight = Math.sqrt(targetArea / aspect);
-    const boxWidth = boxHeight * aspect;
-    item.aboutWidth = boxWidth;
-    item.aboutHeight = boxHeight;
-    item.aboutAspectSet = true;
-    updateBoxDimensions(item.anchorEl, boxWidth, boxHeight);
-    updateAboutLayout();
-  }
-
-  window.addEventListener('pointermove', (e) => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-    hasMouseMoved = true;
-
-    if (boxCaption && boxCaption.classList.contains('visible')) {
-      positionCursorCaption(mouseX, mouseY);
-    }
-  });
-
-  document.addEventListener('mouseleave', () => {
-    hasMouseMoved = false;
-  });
-
-  // Trigger mirrored exit animation before navigating away
-  function triggerExit(url) {
-    if (exitStartTime !== null) return;
-    exitTargetUrl = url;
+  // Trigger spin-out & fade-out transition (for navbar links)
+  function triggerExit(onComplete) {
+    if (isExiting || isZoomExiting) return;
+    isExiting = true;
     exitStartTime = performance.now();
-    document.body.classList.add('is-exiting');
+    isAutoRotating = false;
+
     if (navBrandWrapper) {
       navBrandWrapper.classList.add('is-exiting');
     }
-    updateHoverUI();
 
-    const totalExitMs = (EXIT_DURATION + (boxData.length - 1) * EXIT_STAGGER + 0.12) * 1000;
+    if (titleTimeout) {
+      clearTimeout(titleTimeout);
+      titleTimeout = null;
+    }
+
+    if (projectInfoEl) {
+      projectInfoEl.classList.remove('visible');
+    }
+
+    // Mirror the intro offset (-180 Y, -20 X) in reverse
+    targetRotY = currentRotY - 180;
+    targetRotX = currentRotX - 20;
+
     setTimeout(() => {
-      window.location.href = exitTargetUrl;
-    }, totalExitMs);
+      if (typeof onComplete === 'function') {
+        onComplete();
+      }
+    }, TOTAL_TRANSITION_TIME * 1000);
   }
 
-  document.querySelectorAll('a[href]').forEach((link) => {
+  // Trigger zoom-into-box & fade-out transition (when clicking a selected box)
+  function triggerZoomExit(index, onComplete) {
+    if (isExiting || isZoomExiting) return;
+    isZoomExiting = true;
+    zoomExitStartTime = performance.now();
+    zoomExitIndex = index;
+    isAutoRotating = false;
+
+    if (navBrandWrapper) {
+      navBrandWrapper.classList.add('is-exiting');
+    }
+
+    if (titleTimeout) {
+      clearTimeout(titleTimeout);
+      titleTimeout = null;
+    }
+
+    if (projectInfoEl) {
+      projectInfoEl.classList.remove('visible');
+    }
+
+    setTimeout(() => {
+      if (typeof onComplete === 'function') {
+        onComplete();
+      }
+    }, ZOOM_EXIT_DURATION * 1000);
+  }
+
+  // Intercept navigation links to play spin-out before leaving
+  document.querySelectorAll('.navbar a').forEach((link) => {
     link.addEventListener('click', (e) => {
       const href = link.getAttribute('href');
       if (!href || href.startsWith('#') || link.target === '_blank' || href.startsWith('mailto:')) return;
-      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
       e.preventDefault();
-      triggerExit(href);
+      triggerExit(() => {
+        window.location.href = href;
+      });
     });
   });
 
@@ -353,56 +215,364 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Hide navbar on scroll down, show on scroll up
-  const navbar = document.querySelector('.navbar');
-  let lastScrollY = window.scrollY;
-  const SCROLL_THRESHOLD = 10;
+  // Sphere Drag Interaction State
+  let isDragging = false;
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragStartRotX = 0;
+  let dragStartRotY = 0;
+  let hasDraggedFar = false;
+  const DRAG_SENSITIVITY = 0.35;
 
-  window.addEventListener('scroll', () => {
-    if (!navbar) return;
+  const boxData = [];
+  const wirePaths = [];
+  const videoCleanupMap = new WeakMap();
 
-    const currentScrollY = window.scrollY;
+  const svgNS = 'http://www.w3.org/2000/svg';
 
-    // Keep navbar visible when the mobile menu is open or at the very top
-    if (currentScrollY <= 10 || (navLinks && navLinks.classList.contains('open'))) {
-      navbar.classList.remove('nav-hidden');
-      lastScrollY = currentScrollY;
+  // Sequential thumbnail pre-warm queue
+  const thumbQueue = [];
+  let activeThumbItem = null;
+  let activeThumbAbort = null;
+
+  function updateBoxDimensions(anchor, width, height) {
+    anchor.style.width = `${width}px`;
+    anchor.style.height = `${height}px`;
+    anchor.style.marginLeft = `-${width / 2}px`;
+    anchor.style.marginTop = `-${height / 2}px`;
+  }
+
+  function applyVideoAspectRatio(item, vid) {
+    if (item.aspectSet || !vid.videoWidth || !vid.videoHeight) return;
+    const aspect = vid.videoWidth / vid.videoHeight;
+    const isSquare = Math.abs(aspect - 1) < 0.05;
+    const boxHeight = isSquare ? 250 : 214;
+    const boxWidth = boxHeight * aspect;
+    item.worksWidth = boxWidth;
+    item.worksHeight = boxHeight;
+    item.aspectSet = true;
+    updateBoxDimensions(item.anchorEl, boxWidth, boxHeight);
+  }
+
+  function captureFirstFrame(item, vid) {
+    if (item.thumbCaptured) return;
+    if (!vid.videoWidth || !vid.videoHeight) return;
+
+    if (item.boxEl.querySelector('.box-poster')) {
+      item.thumbCaptured = true;
       return;
     }
 
-    if (Math.abs(currentScrollY - lastScrollY) < SCROLL_THRESHOLD) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'box-thumb';
+    canvas.width = vid.videoWidth;
+    canvas.height = vid.videoHeight;
 
-    if (currentScrollY > lastScrollY) {
-      // Scrolling down
-      navbar.classList.add('nav-hidden');
-    } else {
-      // Scrolling up
-      navbar.classList.remove('nav-hidden');
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+      item.boxEl.appendChild(canvas);
+      item.thumbCaptured = true;
+    }
+  }
+
+  function releaseVideoResources(vid) {
+    if (!vid) return;
+    vid.pause();
+    vid.preload = 'none';
+    if (vid.hasAttribute('src')) {
+      vid.removeAttribute('src');
+      vid.load();
+    }
+  }
+
+  function processNextThumbnail() {
+    if (selectedIndex !== null || activeThumbItem !== null || isExiting || isZoomExiting) return;
+
+    while (thumbQueue.length > 0) {
+      const nextItem = thumbQueue.shift();
+      if (!nextItem.thumbCaptured || !nextItem.aspectSet) {
+        loadThumbnailForItem(nextItem);
+        return;
+      }
+    }
+  }
+
+  function loadThumbnailForItem(item) {
+    const vid = item.videoEl;
+    const src = vid?.dataset?.src;
+    if (!vid || !src) {
+      processNextThumbnail();
+      return;
     }
 
-    lastScrollY = currentScrollY;
-  }, { passive: true });
+    activeThumbItem = item;
+    let settled = false;
 
-  // Handle browser back/forward cache restoration
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) {
-      exitStartTime = null;
-      exitTargetUrl = null;
-      introStartTime = performance.now();
-      document.body.classList.remove('is-exiting');
-      if (navBrandWrapper) {
-        navBrandWrapper.classList.remove('is-exiting');
+    const finish = (requeue) => {
+      if (settled) return;
+      settled = true;
+
+      clearTimeout(timeoutId);
+      vid.removeEventListener('loadedmetadata', onMetadata);
+      vid.removeEventListener('loadeddata', onData);
+      vid.removeEventListener('error', onError);
+
+      activeThumbItem = null;
+      activeThumbAbort = null;
+
+      if (selectedIndex !== item.index) {
+        releaseVideoResources(vid);
       }
-      if (aboutSection) {
-        aboutSection.classList.add('visible');
+
+      if (requeue && (!item.thumbCaptured || !item.aspectSet)) {
+        thumbQueue.unshift(item);
       }
+
+      processNextThumbnail();
+    };
+
+    const onMetadata = () => {
+      applyVideoAspectRatio(item, vid);
+    };
+
+    const onData = () => {
+      applyVideoAspectRatio(item, vid);
+      captureFirstFrame(item, vid);
+      finish(false);
+    };
+
+    const onError = () => {
+      finish(false);
+    };
+
+    activeThumbAbort = () => finish(true);
+
+    const timeoutId = setTimeout(() => finish(false), 3500);
+
+    vid.addEventListener('loadedmetadata', onMetadata);
+    vid.addEventListener('loadeddata', onData);
+    vid.addEventListener('error', onError);
+
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.preload = 'auto';
+    vid.src = src;
+    vid.load();
+  }
+
+  function clearVideoPendingHandlers(vid) {
+    const cleanup = videoCleanupMap.get(vid);
+    if (cleanup) {
+      cleanup();
+      videoCleanupMap.delete(vid);
+    }
+  }
+
+  function safePlayVideo(item) {
+    const vid = item.videoEl;
+    if (!vid) return;
+
+    const src = vid.dataset.src;
+    if (!src) return;
+
+    clearVideoPendingHandlers(vid);
+    item.anchorEl.classList.remove('video-ready');
+
+    let cancelled = false;
+    let retryCount = 0;
+    const MAX_RETRIES = 3;
+    let stallTimer = null;
+
+    const markReady = () => {
+      if (cancelled) return;
+      applyVideoAspectRatio(item, vid);
+      captureFirstFrame(item, vid);
+      item.anchorEl.classList.add('video-ready');
+    };
+
+    const attemptPlay = () => {
+      if (cancelled) return;
+      const playPromise = vid.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            if (!cancelled && vid.readyState >= 2) {
+              markReady();
+            }
+          })
+          .catch((err) => {
+            if (cancelled || err.name === 'AbortError') return;
+            console.warn('Video playback deferred or prevented:', err);
+          });
+      }
+    };
+
+    const restartStream = () => {
+      if (cancelled || retryCount >= MAX_RETRIES) return;
+      retryCount += 1;
+      vid.pause();
+      vid.src = src;
+      vid.load();
+      attemptPlay();
+    };
+
+    const resetStallWatchdog = () => {
+      clearTimeout(stallTimer);
+      if (cancelled) return;
+      stallTimer = setTimeout(() => {
+        if (!cancelled && (vid.readyState < 3 || vid.paused)) {
+          restartStream();
+        }
+      }, 2200);
+    };
+
+    const onLoadedData = () => {
+      markReady();
+      if (vid.paused) attemptPlay();
+    };
+
+    const onPlaying = () => {
+      clearTimeout(stallTimer);
+      markReady();
+    };
+
+    const onStalledOrError = () => {
+      resetStallWatchdog();
+    };
+
+    vid.addEventListener('loadeddata', onLoadedData);
+    vid.addEventListener('playing', onPlaying);
+    vid.addEventListener('stalled', onStalledOrError);
+    vid.addEventListener('error', onStalledOrError);
+
+    videoCleanupMap.set(vid, () => {
+      cancelled = true;
+      clearTimeout(stallTimer);
+      vid.removeEventListener('loadeddata', onLoadedData);
+      vid.removeEventListener('playing', onPlaying);
+      vid.removeEventListener('stalled', onStalledOrError);
+      vid.removeEventListener('error', onStalledOrError);
+    });
+
+    vid.muted = true;
+    vid.playsInline = true;
+    vid.loop = true;
+    vid.preload = 'auto';
+
+    vid.src = src;
+    vid.load();
+    attemptPlay();
+    resetStallWatchdog();
+  }
+
+  function pauseAndResetVideo(item) {
+    const vid = item.videoEl;
+    item.anchorEl.classList.remove('video-ready');
+    if (!vid) return;
+    clearVideoPendingHandlers(vid);
+
+    vid.pause();
+
+    const releaseTimer = setTimeout(() => {
+      videoCleanupMap.delete(vid);
+      if (selectedIndex !== item.index) {
+        releaseVideoResources(vid);
+      }
+    }, 450);
+
+    videoCleanupMap.set(vid, () => {
+      clearTimeout(releaseTimer);
+    });
+  }
+
+  function normalizeAngle(deg) {
+    let a = deg % 360;
+    if (a > 180) a -= 360;
+    if (a < -180) a += 360;
+    return a;
+  }
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (e.target.closest('.navbar')) return;
+    if (selectedIndex !== null || isExiting || isZoomExiting) return;
+
+    isDragging = true;
+    hasDraggedFar = false;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragStartRotX = targetRotX;
+    dragStartRotY = targetRotY;
+
+    viewport.classList.add('is-dragging');
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging || isExiting || isZoomExiting) return;
+
+    const deltaX = e.clientX - dragStartX;
+    const deltaY = e.clientY - dragStartY;
+
+    if (Math.hypot(deltaX, deltaY) > 5) {
+      hasDraggedFar = true;
+      isAutoRotating = false;
+    }
+
+    if (hasDraggedFar) {
+      targetRotY = dragStartRotY + deltaX * DRAG_SENSITIVITY;
+      targetRotX = dragStartRotX - deltaY * DRAG_SENSITIVITY;
     }
   });
 
-  // Initialize Boxes 1–4 and their connecting wires
+  const endDrag = () => {
+    if (isDragging) {
+      isDragging = false;
+      viewport.classList.remove('is-dragging');
+      if (selectedIndex === null && !isExiting && !isZoomExiting) {
+        isAutoRotating = true;
+      }
+    }
+  };
+
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+
+  // Two-Finger Touchpad Scroll Rotation
+  const SCROLL_SENSITIVITY = 0.25;
+  let scrollResumeTimer = null;
+
+  viewport.addEventListener('wheel', (e) => {
+    if (e.target.closest('.navbar')) return;
+    if (selectedIndex !== null || isExiting || isZoomExiting) return;
+
+    // Prevent browser back/forward swipe navigation and page bounce
+    e.preventDefault();
+
+    isAutoRotating = false;
+
+    // Normalize delta values across browsers/devices
+    const scale = e.deltaMode === 1 ? 16 : (e.deltaMode === 2 ? window.innerHeight : 1);
+    const deltaX = e.deltaX * scale;
+    const deltaY = e.deltaY * scale;
+
+    // Rotate sphere in direction of two-finger scroll
+    targetRotY -= deltaX * SCROLL_SENSITIVITY;
+    targetRotX += deltaY * SCROLL_SENSITIVITY;
+
+    // Resume gentle auto-rotation shortly after touchpad scrolling stops
+    clearTimeout(scrollResumeTimer);
+    scrollResumeTimer = setTimeout(() => {
+      if (!isDragging && selectedIndex === null && !isExiting && !isZoomExiting) {
+        isAutoRotating = true;
+      }
+    }, 600);
+  }, { passive: false });
+
+  // Position each stationary anchor on sphere surface & attach 1 single 3D wire
   anchors.forEach((anchor, index) => {
     const box = anchor.querySelector('.box');
-    const aboutImg = box.querySelector('.box-about-img');
+    const video = box.querySelector('video');
 
     const wire = document.createElement('div');
     wire.className = 'wire';
@@ -421,56 +591,81 @@ document.addEventListener('DOMContentLoaded', () => {
       length: SPHERE_RADIUS
     });
 
-    const aboutPos = aboutPositions[index] || { x: 0, y: 0, z: 0 };
+    // Fibonacci Sphere Coordinates
+    const phi = Math.acos(1 - (2 * (index + 0.5)) / totalBoxes);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * index;
+
+    const x = SPHERE_RADIUS * Math.sin(phi) * Math.cos(theta);
+    const y = SPHERE_RADIUS * Math.cos(phi);
+    const z = SPHERE_RADIUS * Math.sin(phi) * Math.sin(theta);
+
+    const baseRotX = (phi * 180 / Math.PI) - 90;
+    const baseRotY = 90 - (theta * 180 / Math.PI);
 
     const item = {
       index,
       anchorEl: anchor,
       wireEl: wire,
       boxEl: box,
-      caption: boxCaptions[index] || '',
-      aboutX: aboutPos.x,
-      aboutY: aboutPos.y,
-      aboutZ: aboutPos.z,
+      videoEl: video,
+      x, y, z,
+      baseRotX,
+      baseRotY,
+      selectProgress: 0,
+      hoverProgress: 0,
       isHovered: false,
-      hoverSpring: 0,
-      hoverVel: 0,
-      mouseTiltX: 0,
-      mouseTiltY: 0,
-      aboutWidth: 300,
-      aboutHeight: 214,
-      aboutAspectSet: false
+      worksWidth: 300,
+      worksHeight: 214,
+      aspectSet: false,
+      thumbCaptured: false
     };
 
-    if (aboutImg) {
-      if (aboutImg.complete && aboutImg.naturalWidth > 0) {
-        applyAboutImageAspectRatio(item, aboutImg);
-      } else {
-        aboutImg.addEventListener('load', () => {
-          applyAboutImageAspectRatio(item, aboutImg);
-        });
-      }
-    }
-
-    box.addEventListener('pointerenter', (e) => {
-      if (isMobile() || e.pointerType === 'touch') return;
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      hasMouseMoved = true;
-      item.isHovered = true;
-      box.classList.add('is-hovered-box');
-      updateHoverUI();
-    });
-
-    box.addEventListener('pointerleave', () => {
-      if (isMobile()) return;
-      item.isHovered = false;
-      box.classList.remove('is-hovered-box');
-      updateHoverUI();
-    });
-
     boxData.push(item);
+
+    const anchorTransformStr = `translate3d(0px, 0px, 0px) rotateY(${baseRotY.toFixed(2)}deg) rotateX(${baseRotX.toFixed(2)}deg)`;
+    const wireTransformStr = `${anchorTransformStr} rotateX(-90deg)`;
+
+    anchor.style.transform = anchorTransformStr;
+    wire.style.transform = wireTransformStr;
+
+    box.addEventListener('mouseenter', () => {
+      boxData[index].isHovered = true;
+    });
+
+    box.addEventListener('mouseleave', () => {
+      boxData[index].isHovered = false;
+    });
+
+    box.addEventListener('click', (e) => {
+      if (hasDraggedFar || isExiting || isZoomExiting) {
+        e.stopPropagation();
+        return;
+      }
+      e.stopPropagation();
+
+      // If this box is already in the selected state, zoom into the box and fade out
+      if (selectedIndex === index) {
+        const targetUrl = projectsData[index]?.url;
+        triggerZoomExit(index, () => {
+          if (targetUrl) {
+            window.location.href = targetUrl;
+          }
+        });
+        return;
+      }
+
+      selectBox(index);
+    });
+
+    if (video) {
+      thumbQueue.push(item);
+    } else {
+      item.aspectSet = true;
+      item.thumbCaptured = true;
+    }
   });
+
+  processNextThumbnail();
 
   function generateWigglePath(time, phase, length = SPHERE_RADIUS) {
     const points = [];
@@ -490,248 +685,336 @@ document.addEventListener('DOMContentLoaded', () => {
     return `M ${points.join(' L ')}`;
   }
 
-  function getAboutSphereVerticalBounds() {
-    const S = getResponsiveAboutScale();
-    const perspDist = getActivePerspective();
-    const sphereY = window.innerHeight * 0.07;
-    let top = Infinity;
-    let bottom = -Infinity;
+  function selectBox(index) {
+    selectedIndex = index;
+    isAutoRotating = false;
+    sphere.classList.add('has-selected');
 
-    for (let i = 0; i < aboutPositions.length; i++) {
-      const pos = aboutPositions[i];
-      const item = boxData[i];
-      const boxH = item ? item.aboutHeight : 214;
-      const wz = pos.z * S;
-      const persp = perspDist / Math.max(100, perspDist - wz);
-      const centerScreenY = (window.innerHeight * 0.5) + (sphereY + pos.y * S) * persp;
-      const halfScreenH = (boxH * 0.5 * ABOUT_BOX_SCALE * S) * persp;
-
-      top = Math.min(top, centerScreenY - halfScreenH);
-      bottom = Math.max(bottom, centerScreenY + halfScreenH);
+    if (activeThumbAbort) {
+      activeThumbAbort();
     }
 
-    return { top, bottom };
-  }
+    if (titleTimeout) {
+      clearTimeout(titleTimeout);
+      titleTimeout = null;
+    }
 
-  function updateAboutLayout() {
-    if (!aboutSection || !aboutContent) return;
-    aboutContent.style.marginTop = '';
-  }
+    if (projectInfoEl) {
+      projectInfoEl.classList.remove('visible');
+    }
 
-  window.addEventListener('resize', updateAboutLayout);
-  if (aboutContent && typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(updateAboutLayout).observe(aboutContent);
-  }
+    const item = boxData[index];
+    const ryRad = Math.atan2(-item.x, item.z);
+    const zPrime = -item.x * Math.sin(ryRad) + item.z * Math.cos(ryRad);
+    const rxRad = Math.atan2(item.y, zPrime);
 
-  // Trigger entrance reveal at the final resting position
-  updateAboutLayout();
-  if (aboutSection) {
-    requestAnimationFrame(() => {
-      aboutSection.classList.add('visible');
+    const rawDesiredRotY = ryRad * (180 / Math.PI);
+    const desiredRotX = rxRad * (180 / Math.PI);
+
+    let diffY = (rawDesiredRotY - targetRotY) % 360;
+    if (diffY > 180) diffY -= 360;
+    if (diffY < -180) diffY += 360;
+
+    let diffX = (desiredRotX - targetRotX) % 360;
+    if (diffX > 180) diffX -= 360;
+    if (diffX < -180) diffX += 360;
+
+    targetRotY = targetRotY + diffY;
+    targetRotX = targetRotX + diffX;
+
+    boxData.forEach((boxItem, i) => {
+      if (i === index) {
+        boxItem.anchorEl.classList.add('selected');
+        safePlayVideo(boxItem);
+      } else {
+        boxItem.anchorEl.classList.remove('selected');
+        pauseAndResetVideo(boxItem);
+      }
     });
+
+    if (projectsData[index] && projectInfoEl) {
+      projectTitleEl.textContent = projectsData[index].title;
+      projectCategoryEl.textContent = projectsData[index].category;
+      item.boxEl.appendChild(projectInfoEl);
+
+      titleTimeout = setTimeout(() => {
+        projectInfoEl.classList.add('visible');
+      }, 350);
+    }
   }
+
+  function deselectAll() {
+    if (isExiting || isZoomExiting) return;
+    selectedIndex = null;
+    isAutoRotating = true;
+    sphere.classList.remove('has-selected');
+
+    if (titleTimeout) {
+      clearTimeout(titleTimeout);
+      titleTimeout = null;
+    }
+
+    boxData.forEach((boxItem) => {
+      boxItem.anchorEl.classList.remove('selected');
+      pauseAndResetVideo(boxItem);
+    });
+
+    if (projectInfoEl) {
+      projectInfoEl.classList.remove('visible');
+    }
+
+    processNextThumbnail();
+  }
+
+  viewport.addEventListener('click', (e) => {
+    if (hasDraggedFar || isExiting || isZoomExiting) return;
+    if (!e.target.closest('.box-anchor') && !e.target.closest('.navbar')) {
+      deselectAll();
+    }
+  });
+
+  // Restore scene state when navigating back via browser Back-Forward Cache (bfcache)
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      isExiting = false;
+      exitStartTime = null;
+      isZoomExiting = false;
+      zoomExitStartTime = null;
+      zoomExitIndex = null;
+
+      if (navBrandWrapper) {
+        navBrandWrapper.classList.remove('is-exiting');
+      }
+
+      selectedIndex = null;
+      isAutoRotating = true;
+      idleWeight = 0;
+      sphere.classList.remove('has-selected');
+
+      currentRotX = -25;
+      currentRotY = -180;
+      targetRotX = -5;
+      targetRotY = 0;
+
+      if (world) {
+        world.style.transform = 'translate3d(0px, 0px, 0px)';
+      }
+
+      if (titleTimeout) {
+        clearTimeout(titleTimeout);
+        titleTimeout = null;
+      }
+
+      if (projectInfoEl) {
+        projectInfoEl.classList.remove('visible');
+      }
+
+      boxData.forEach((item) => {
+        item.anchorEl.classList.remove('selected');
+        item.selectProgress = 0;
+        item.hoverProgress = 0;
+        item.isHovered = false;
+        pauseAndResetVideo(item);
+      });
+
+      introStartTime = null;
+      processNextThumbnail();
+    }
+  });
 
   function animate(timestamp) {
     if (introStartTime === null) {
       introStartTime = timestamp;
     }
 
-    const dt = lastFrameTime !== null
-      ? Math.min(0.05, (timestamp - lastFrameTime) * 0.001)
-      : 1 / 60;
-    lastFrameTime = timestamp;
-
     const elapsedSec = (timestamp - introStartTime) * 0.001;
     const introElapsed = Math.max(0, elapsedSec - INTRO_DELAY);
-    const isExiting = exitStartTime !== null;
     const exitElapsed = isExiting ? Math.max(0, (timestamp - exitStartTime) * 0.001) : 0;
+    const zoomExitElapsed = isZoomExiting ? Math.max(0, (timestamp - zoomExitStartTime) * 0.001) : 0;
 
-    const targetSphereX = getTargetSphereX();
-    const targetSphereY = getTargetSphereY();
-    const targetSphereScale = getResponsiveAboutScale();
-    const activePositions = getActivePositions();
-    const perspDist = getActivePerspective();
+    // Progress values for zoom-into-box exit
+    const rawZoomProgress = isZoomExiting ? Math.min(1, zoomExitElapsed / ZOOM_EXIT_DURATION) : 0;
+    const zoomEase = isZoomExiting ? easeInCubic(rawZoomProgress) : 0;
 
-    currentSphereX += (targetSphereX - currentSphereX) * 0.08;
-    currentSphereY += (targetSphereY - currentSphereY) * 0.08;
-    currentSphereScale += (targetSphereScale - currentSphereScale) * 0.08;
-
-    sphere.style.transform = `translate3d(${currentSphereX.toFixed(2)}px, ${currentSphereY.toFixed(2)}px, 0px) scale(${currentSphereScale.toFixed(3)})`;
-
-    // Keep the visible dot-grid gradient centered behind the offset sphere
-    if (gridBg) {
-      const gridMaskX = currentSphereX * 1.6;
-      const gridMaskY = currentSphereY * 1.6;
-      gridBg.style.setProperty('--mask-x', `${gridMaskX.toFixed(2)}px`);
-      gridBg.style.setProperty('--mask-y', `${gridMaskY.toFixed(2)}px`);
+    if (isAutoRotating) {
+      targetRotY += AUTO_ROTATE_SPEED;
     }
 
+    // Symmetrical spin-in and spin-out interpolation
+    const introSpinProgress = Math.min(1, introElapsed / SPIN_DURATION);
+    let rotLerp = elapsedSec < INTRO_DELAY
+      ? 0
+      : 0.032 + (1 - easeOutCubic(introSpinProgress)) * 0.038;
+
+    if (isExiting) {
+      const exitSpinProgress = Math.min(1, exitElapsed / SPIN_DURATION);
+      rotLerp = 0.032 + easeInCubic(exitSpinProgress) * 0.048;
+    } else if (isZoomExiting) {
+      rotLerp = 0.08 + zoomEase * 0.15;
+    }
+
+    currentRotX += (targetRotX - currentRotX) * rotLerp;
+    currentRotY += (targetRotY - currentRotY) * rotLerp;
+
+    // Push the entire 3D world forward toward the camera during zoom exit
+    const worldZ = isZoomExiting ? zoomEase * 720 : 0;
+    if (world) {
+      world.style.transform = `translate3d(0px, 0px, ${worldZ.toFixed(2)}px)`;
+    }
+
+    sphere.style.transform = `rotateX(${currentRotX.toFixed(2)}deg) rotateY(${currentRotY.toFixed(2)}deg)`;
+
     if (centerCore) {
-      let coreScale = 0;
-      if (!isExiting) {
-        const corePopProgress = Math.min(1, introElapsed / 0.4);
-        coreScale = corePopProgress > 0 ? easeOutBack(corePopProgress) : 0;
-      } else {
-        const totalNetworkExit = EXIT_DURATION + (boxData.length - 1) * EXIT_STAGGER;
-        const coreExitStart = Math.max(0, totalNetworkExit - 0.35);
-        const coreExitProgress = Math.min(1, Math.max(0, (exitElapsed - coreExitStart) / 0.35));
-        coreScale = Math.max(0, 1 - easeInBack(coreExitProgress));
-      }
-      centerCore.style.opacity = coreScale > 0.01 ? '0.4' : '0';
-      centerCore.style.transform = `scale(${coreScale.toFixed(3)})`;
+      const coreIntro = Math.min(1, introElapsed / ANIM_DURATION);
+      const coreExit = isExiting ? Math.min(1, exitElapsed / ANIM_DURATION) : 0;
+      const coreIntroEase = coreIntro > 0 ? easeOutCubic(coreIntro) : 0;
+      const coreExitEase = 1 - easeInCubic(coreExit);
+      const coreZoomEase = isZoomExiting ? Math.max(0, 1 - zoomEase * 2.2) : 1;
+      const coreFactor = coreIntroEase * coreExitEase * coreZoomEase;
+      centerCore.style.opacity = (0.4 * coreFactor).toFixed(3);
+      centerCore.style.transform = `rotateY(${-currentRotY.toFixed(2)}deg) rotateX(${-currentRotX.toFixed(2)}deg) scale(${coreFactor.toFixed(3)})`;
+    }
+
+    if (gridBg) {
+      const gridIntroRaw = Math.min(1, introElapsed / TOTAL_TRANSITION_TIME);
+      const gridIntroOpacity = gridIntroRaw > 0 ? Math.min(1, easeOutCubic(gridIntroRaw) * 1.2) : 0;
+
+      const gridExitRaw = isExiting ? Math.min(1, exitElapsed / TOTAL_TRANSITION_TIME) : 0;
+      const gridExitOpacity = isExiting ? Math.max(0, 1 - easeInCubic(gridExitRaw) * 1.2) : 1;
+
+      const gridZoomOpacity = isZoomExiting ? Math.max(0, 1 - easeInOutCubic(rawZoomProgress) * 1.35) : 1;
+
+      gridBg.style.opacity = (gridIntroOpacity * gridExitOpacity * gridZoomOpacity).toFixed(3);
     }
 
     const timeSec = timestamp * 0.001;
-    const refDist = Math.max(650, Math.max(window.innerWidth, window.innerHeight) * 0.75);
-    const totalBoxes = boxData.length;
+
+    const targetIdleWeight = (selectedIndex !== null && !isExiting && !isZoomExiting) ? 1 : 0;
+    idleWeight += (targetIdleWeight - idleWeight) * 0.05;
+
+    const screenShiftX = Math.sin(timeSec * 0.2) * 30 * idleWeight;
+    const radY = currentRotY * (Math.PI / 180);
+
+    const dxSphere = screenShiftX * Math.cos(radY);
+    const dzSphere = screenShiftX * Math.sin(radY);
+
+    const rxRad = currentRotX * (Math.PI / 180);
 
     boxData.forEach((item, index) => {
-      // Hide skateboard box and wire on mobile
-      if (isMobileBoxHidden(index)) {
-        item.anchorEl.style.display = 'none';
-        item.wireEl.style.display = 'none';
-        return;
-      } else {
-        item.anchorEl.style.display = '';
-        item.wireEl.style.display = '';
-      }
+      // Intro progress (mirrors exit curve & stagger)
+      const boxDelay = INTRO_DELAY + index * ANIM_STAGGER;
+      const boxTime = Math.max(0, elapsedSec - boxDelay);
+      const rawIntroProgress = Math.min(1, boxTime / ANIM_DURATION);
+      const introFactor = rawIntroProgress > 0 ? easeOutCubic(rawIntroProgress) : 0;
+      const introOpacity = rawIntroProgress > 0 ? Math.min(1, easeOutCubic(rawIntroProgress) * 1.35) : 0;
 
-      let popFactor = 0;
-      let spinAngleDeg = 0;
-      let introOpacity = 0;
-      let isInteractive = false;
-
-      if (!isExiting) {
-        const boxDelay = INTRO_DELAY + index * INTRO_STAGGER;
-        const boxTime = Math.max(0, elapsedSec - boxDelay);
-        const rawProgress = Math.min(1, boxTime / INTRO_DURATION);
-
-        popFactor = rawProgress > 0 ? easeOutBack(rawProgress) : 0;
-        const spinEase = rawProgress > 0 ? easeOutExpo(rawProgress) : 0;
-
-        // Individual clockwise orbital sweep around the core + clockwise card spin
-        spinAngleDeg = BOX_SPIN_RANGE * (1 - spinEase);
-        introOpacity = Math.min(1, rawProgress * 3);
-        isInteractive = rawProgress > 0.25;
-      } else {
-        // Mirror intro: reverse stagger order (last box collapses first) and spin counter-clockwise back into core
+      // Mirrored exit progress (reverse stagger + easeInCubic)
+      let exitFactor = 1;
+      let exitOpacity = 1;
+      if (isExiting) {
         const reverseIndex = totalBoxes - 1 - index;
-        const exitDelay = reverseIndex * EXIT_STAGGER;
-        const exitTime = Math.max(0, exitElapsed - exitDelay);
-        const exitProgress = Math.min(1, exitTime / EXIT_DURATION);
-
-        popFactor = Math.max(0, 1 - easeInBack(exitProgress));
-        const spinEase = easeInCubic(exitProgress);
-
-        spinAngleDeg = BOX_SPIN_RANGE * spinEase;
-        introOpacity = Math.max(0, 1 - Math.max(0, (exitProgress - 0.55) / 0.45));
-        isInteractive = false;
+        const exitBoxDelay = reverseIndex * ANIM_STAGGER;
+        const exitBoxTime = Math.max(0, exitElapsed - exitBoxDelay);
+        const rawExitProgress = Math.min(1, exitBoxTime / ANIM_DURATION);
+        exitFactor = 1 - easeInCubic(rawExitProgress);
+        exitOpacity = Math.max(0, 1 - easeInCubic(rawExitProgress) * 1.35);
       }
 
-      // Integrate underdamped spring for hover bounce-in & settle
-      const hoverTarget = item.isHovered && !isExiting && !isMobile() ? 1 : 0;
-      const springForce = (hoverTarget - item.hoverSpring) * SPRING_STIFFNESS;
-      const dampingForce = item.hoverVel * SPRING_DAMPING;
-      item.hoverVel += (springForce - dampingForce) * dt;
-      item.hoverSpring += item.hoverVel * dt;
+      const isZoomTarget = isZoomExiting && (index === zoomExitIndex);
 
-      if (Math.abs(hoverTarget - item.hoverSpring) < 0.0005 && Math.abs(item.hoverVel) < 0.0005) {
-        item.hoverSpring = hoverTarget;
-        item.hoverVel = 0;
+      let zoomOpacity = 1;
+      if (isZoomExiting) {
+        const fadeT = Math.min(1, rawZoomProgress / 0.5);
+        zoomOpacity = Math.max(0, 1 - easeInCubic(fadeT));
       }
 
-      const spinAngleRad = spinAngleDeg * (Math.PI / 180);
-      const cosA = Math.cos(spinAngleRad);
-      const sinA = Math.sin(spinAngleRad);
+      const lifecycleFactor = introFactor * exitFactor;
+      const finalOpacity = introOpacity * exitOpacity * zoomOpacity;
 
-      const scaleBoost = index === 3 ? BOTTOM_RIGHT_HOVER_SCALE_BOOST : HOVER_SCALE_BOOST;
-      const hoverScaleMultiplier = 1 + scaleBoost * item.hoverSpring;
-      const mobileScaleMultiplier = getMobileBoxScaleMultiplier(index);
-      const finalScale = Math.max(0, ABOUT_BOX_SCALE * mobileScaleMultiplier * popFactor * hoverScaleMultiplier);
+      const isSelected = (selectedIndex === index);
+      const targetSelect = (isSelected && !isExiting) ? 1 : 0;
+      item.selectProgress += (targetSelect - item.selectProgress) * 0.035;
 
-      // Gentle ambient float
-      const aboutFloatX = Math.sin(timeSec * 0.7 + index * 2.1) * 7;
-      const aboutFloatY = Math.cos(timeSec * 0.6 + index * 1.7) * 6;
+      const targetHover = (item.isHovered && !isExiting && !isZoomExiting) ? 1 : 0;
+      item.hoverProgress += (targetHover - item.hoverProgress) * 0.08;
 
-      const activePos = activePositions[index] || { x: item.aboutX, y: item.aboutY, z: item.aboutZ };
-      const baseX = (activePos.x + aboutFloatX) * popFactor;
-      const baseY = (activePos.y + aboutFloatY) * popFactor;
+      const sp = item.selectProgress;
+      const hp = item.hoverProgress;
 
-      // Rotate each box's position around the Z axis
-      const currentAnchorX = baseX * cosA - baseY * sinA;
-      let currentAnchorY = baseX * sinA + baseY * cosA;
-      const currentAnchorZ = activePos.z * popFactor;
+      const easeP = sp * sp * (3 - 2 * sp);
+      const easeH = hp * hp * (3 - 2 * hp);
 
-      // Smoothly lift Z along the same spring so perspective amplification never snaps
-      const zBoost = HOVER_Z_BOOST * Math.max(0, item.hoverSpring);
-      const activeZ = currentAnchorZ + zBoost;
+      const totalY = normalizeAngle(currentRotY + item.baseRotY);
+      const turnProgress = isSelected ? easeP : idleWeight;
 
-      // Keep the bottom edge of the bottom-right box (index 3) from dropping below its resting
-      // position as it scales up larger on hover
-      if (index === 3) {
-        const baseWz = currentAnchorZ * currentSphereScale;
-        const activeWz = activeZ * currentSphereScale;
-        const basePersp = perspDist / Math.max(100, perspDist - baseWz);
-        const activePersp = perspDist / Math.max(100, perspDist - activeWz);
+      const rot1 = -item.baseRotX * turnProgress;
+      const rot2 = -totalY * turnProgress;
+      const rot3 = -currentRotX * turnProgress;
 
-        const halfH = item.aboutHeight * 0.5 * ABOUT_BOX_SCALE * popFactor;
-        const baseBottomWorld = (currentAnchorY + halfH) * currentSphereScale * basePersp;
-        const currentBottomWorld = (currentAnchorY + halfH * hoverScaleMultiplier) * currentSphereScale * activePersp;
+      // Calculate max safe scale so the selected box has at least 20% margin on each side
+      const isMobile = window.innerWidth <= 768;
+      const perspective = 1000;
+      const effectiveZ = SPHERE_RADIUS * sphereCssScale;
+      const perspectiveFactor = perspective / (perspective - effectiveZ);
 
-        currentAnchorY -= (currentBottomWorld - baseBottomWorld) / (currentSphereScale * activePersp);
+      let targetSelectScale = 1.15;
+      if (isMobile) {
+        const safeWidth = window.innerWidth * 0.8;   // 20% margin on left & right
+        const safeHeight = window.innerHeight * 0.8; // 20% margin on top & bottom
+        const renderedWidthAt1x = item.worksWidth * sphereCssScale * perspectiveFactor;
+        const renderedHeightAt1x = item.worksHeight * sphereCssScale * perspectiveFactor;
+        const maxSafeScale = Math.min(
+          safeWidth / renderedWidthAt1x,
+          safeHeight / renderedHeightAt1x
+        );
+        targetSelectScale = Math.min(1.15, maxSafeScale);
       }
 
-      // Project anchor coordinates to screen space to compute subtle per-box tilt toward the cursor
-      let targetTiltX = 0;
-      let targetTiltY = 0;
+      const zoomScaleBoost = isZoomTarget ? (1 + zoomEase * 1.6) : 1;
+      const baseScale = (1 + ((targetSelectScale - 1) * easeP) + (0.06 * easeH)) * zoomScaleBoost;
+      const finalScale = Math.max(0, baseScale * lifecycleFactor);
 
-      const wx = currentSphereX + currentAnchorX * currentSphereScale;
-      const wy = currentSphereY + currentAnchorY * currentSphereScale;
-      const wz = activeZ * currentSphereScale;
+      const spreadFactor = !isSelected ? (1 + 0.20 * idleWeight) : 1;
+      const offsetX = (!isSelected && idleWeight > 0.001) ? dxSphere : 0;
+      const offsetZ = (!isSelected && idleWeight > 0.001) ? dzSphere : 0;
 
-      const persp = perspDist / Math.max(100, perspDist - wz);
-      const boxScreenX = (window.innerWidth * 0.5) + wx * persp;
-      const boxScreenY = (window.innerHeight * 0.5) + wy * persp;
+      const currentAnchorX = ((item.x * spreadFactor) + offsetX) * lifecycleFactor;
+      const currentAnchorY = (item.y * spreadFactor) * lifecycleFactor;
+      const currentAnchorZ = ((item.z * spreadFactor) + offsetZ) * lifecycleFactor;
 
-      if (hasMouseMoved && !isExiting && !isMobile()) {
-        const dx = mouseX - boxScreenX;
-        const dy = mouseY - boxScreenY;
+      const anchorTransformStr = `translate3d(${currentAnchorX.toFixed(2)}px, ${currentAnchorY.toFixed(2)}px, ${currentAnchorZ.toFixed(2)}px) rotateY(${item.baseRotY.toFixed(2)}deg) rotateX(${item.baseRotX.toFixed(2)}deg)`;
 
-        targetTiltY = Math.tanh(dx / refDist) * MAX_ABOUT_TILT;
-        targetTiltX = -Math.tanh(dy / refDist) * MAX_ABOUT_TILT;
-      }
-
-      item.mouseTiltX += (targetTiltX - item.mouseTiltX) * 0.06;
-      item.mouseTiltY += (targetTiltY - item.mouseTiltY) * 0.06;
-
-      // Compute exact distance and direction from the core (0,0,0) to the box anchor
-      const wireLength = Math.hypot(currentAnchorX, currentAnchorY, activeZ);
+      const wireLength = Math.hypot(currentAnchorX, currentAnchorY, currentAnchorZ);
       wirePaths[index].length = wireLength;
 
-      let wireRotX = 0;
-      let wireRotY = 0;
+      let wireRotX = item.baseRotX;
+      let wireRotY = item.baseRotY;
       if (wireLength > 0.001) {
         const ux = currentAnchorX / wireLength;
         const uy = currentAnchorY / wireLength;
-        const uz = activeZ / wireLength;
+        const uz = currentAnchorZ / wireLength;
         wireRotX = Math.atan2(-uy, Math.hypot(ux, uz)) * (180 / Math.PI);
         wireRotY = Math.atan2(ux, uz) * (180 / Math.PI);
       }
 
-      const A = wireRotY * (Math.PI / 180);
+      const A = (currentRotY + wireRotY) * (Math.PI / 180);
       const B = (wireRotX - 90) * (Math.PI / 180);
-      const m20 = -Math.sin(A);
-      const m22 = Math.cos(A) * Math.cos(B);
+
+      const m20 = -Math.cos(rxRad) * Math.sin(A);
+      const m22 = -Math.sin(rxRad) * Math.sin(B) + Math.cos(rxRad) * Math.cos(A) * Math.cos(B);
+
       const billboardAngle = Math.atan2(m20, m22) * (180 / Math.PI);
 
-      item.anchorEl.style.transform = `translate3d(${currentAnchorX.toFixed(2)}px, ${currentAnchorY.toFixed(2)}px, ${activeZ.toFixed(2)}px)`;
-      item.wireEl.style.transform = `translate3d(${currentAnchorX.toFixed(2)}px, ${currentAnchorY.toFixed(2)}px, ${activeZ.toFixed(2)}px) rotateY(${wireRotY.toFixed(2)}deg) rotateX(${wireRotX.toFixed(2)}deg) rotateX(-90deg) rotateY(${billboardAngle.toFixed(2)}deg)`;
-      item.wireEl.style.opacity = (0.5 * introOpacity).toFixed(3);
+      const wireZoomOpacity = isZoomExiting ? Math.max(0, 1 - zoomEase * 2.5) : 1;
 
-      item.boxEl.style.transform = `rotateZ(${spinAngleDeg.toFixed(2)}deg) rotateY(${item.mouseTiltY.toFixed(2)}deg) rotateX(${item.mouseTiltX.toFixed(2)}deg) scale(${finalScale.toFixed(4)})`;
-      item.boxEl.style.opacity = introOpacity.toFixed(3);
-      item.boxEl.style.pointerEvents = isInteractive ? 'auto' : 'none';
-      item.anchorEl.style.zIndex = (item.isHovered || item.hoverSpring > 0.05) && !isExiting ? '50' : '1';
+      item.anchorEl.style.transform = anchorTransformStr;
+      item.wireEl.style.transform = `translate3d(${currentAnchorX.toFixed(2)}px, ${currentAnchorY.toFixed(2)}px, ${currentAnchorZ.toFixed(2)}px) rotateY(${wireRotY.toFixed(2)}deg) rotateX(${wireRotX.toFixed(2)}deg) rotateX(-90deg) rotateY(${billboardAngle.toFixed(2)}deg)`;
+      item.wireEl.style.opacity = (0.5 * finalOpacity * wireZoomOpacity).toFixed(3);
+
+      item.boxEl.style.transform = `rotateX(${rot1.toFixed(2)}deg) rotateY(${rot2.toFixed(2)}deg) rotateX(${rot3.toFixed(2)}deg) scale(${finalScale.toFixed(3)})`;
+      item.boxEl.style.opacity = finalOpacity.toFixed(3);
+      item.boxEl.style.pointerEvents = (!isExiting && !isZoomExiting && rawIntroProgress > 0.25) ? 'auto' : 'none';
+      item.anchorEl.style.zIndex = isSelected ? '100' : (item.isHovered ? '50' : '1');
     });
 
     const time = timestamp * 0.004;
