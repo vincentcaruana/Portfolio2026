@@ -259,6 +259,9 @@ body.is-exiting .navbar {
   bottom: 0;
   right: 3vw;
   width: min(105vw, 36.25rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   overflow: hidden;
   padding-right: 0.75rem;
   z-index: 40;
@@ -525,6 +528,7 @@ body.is-exiting .about-section .about-content {
     right: auto;
     left: auto;
     width: 100%;
+    display: block;
     padding: 0 2rem 5rem;
     overflow: visible;
   }
@@ -810,7 +814,7 @@ body.is-exiting .grid-bg {
   }
 
   .about-paragraph {
-    font-size: 1.5rem;
+    font-size: 1.65rem;
   }
 
   .about-actions {
