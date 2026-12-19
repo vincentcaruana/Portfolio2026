@@ -914,7 +914,6 @@ a {
     aspect-ratio: 1 / 1;
   }
 }
-
 /* Scale navbar & contact dropdown proportionally on screens larger than 1080p
    to match about.css without rescaling the rest of the work page */
 @media (min-width: 1921px) {
@@ -948,7 +947,7 @@ a {
   }
 
   .contact-dropdown::before {
-    right: calc(1.25rem * var(--nav-scale));
+    right: calc(1.22rem * var(--nav-scale));
     border-left-width: calc(7px * var(--nav-scale));
     border-right-width: calc(7px * var(--nav-scale));
     border-bottom-width: calc(12px * var(--nav-scale));

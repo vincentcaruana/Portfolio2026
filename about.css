@@ -806,7 +806,7 @@ body.is-exiting .grid-bg {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-top: 40vh; /* Shifts the flex center point down by 20% of the screen height */
+    padding-top: 30vh; /* Shifts the flex center point down by 20% of the screen height */
   }
 
   .about-content h2 {
