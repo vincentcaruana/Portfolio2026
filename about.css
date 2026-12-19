@@ -802,10 +802,11 @@ body.is-exiting .grid-bg {
 /* 4K Monitor: Keep right-side text aligned near the bottom instead of double-scaling */
 @media (min-width: 2560px) {
   .about-section {
-    width: min(41vw, 72.5rem);
+   width: min(39vw, 72.5rem);
     display: flex;
     flex-direction: column;
     justify-content: center;
+    padding-top: 40vh; /* Shifts the flex center point down by 20% of the screen height */
   }
 
   .about-content h2 {

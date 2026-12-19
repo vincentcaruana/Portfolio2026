@@ -1063,7 +1063,7 @@ body.is-exiting .work-prototyping-grid {
   }
 
   /* Consistent 0.75rem image gaps across mobile pages */
- .twoSquareRow,
+  .twoSquareRow,
   .threeSquareRow,
   .work-image-pair,
   .work-image-trio,
@@ -1089,5 +1089,65 @@ body.is-exiting .work-prototyping-grid {
 
   .work-prototyping-square {
     aspect-ratio: 1 / 1;
+  }
+}
+
+/* Scale navbar & contact dropdown proportionally on screens larger than 1080p
+   to match about.css without rescaling the rest of the work page */
+@media (min-width: 1921px) {
+  .navbar {
+    --nav-scale: calc(100vw / 1920);
+    padding: calc(1.35rem * var(--nav-scale)) calc(2.5rem * var(--nav-scale));
+  }
+
+  .nav-brand-wrapper::before {
+    font-size: calc(1.6rem * var(--nav-scale));
+  }
+
+  .nav-arrow {
+    height: calc(2.5rem * var(--nav-scale));
+  }
+
+  .nav-links {
+    gap: calc(3rem * var(--nav-scale));
+  }
+
+  .nav-link {
+    font-size: calc(1.05rem * var(--nav-scale));
+  }
+
+  .contact-dropdown {
+    --nav-scale: calc(100vw / 1920);
+    top: calc(5rem * var(--nav-scale));
+    right: calc(2.5rem * var(--nav-scale));
+    gap: calc(0.7rem * var(--nav-scale));
+    padding: calc(0.85rem * var(--nav-scale)) calc(1rem * var(--nav-scale));
+  }
+
+  .contact-dropdown::before {
+    right: calc(1.22rem * var(--nav-scale));
+    border-left-width: calc(7px * var(--nav-scale));
+    border-right-width: calc(7px * var(--nav-scale));
+    border-bottom-width: calc(12px * var(--nav-scale));
+  }
+
+  .contact-dropdown::after {
+    right: calc((1.25rem + 1px) * var(--nav-scale));
+    border-left-width: calc(6px * var(--nav-scale));
+    border-right-width: calc(6px * var(--nav-scale));
+    border-bottom-width: calc(10.5px * var(--nav-scale));
+  }
+
+  .contact-socials {
+    gap: calc(0.85rem * var(--nav-scale));
+  }
+
+  .social-icon-link svg {
+    width: calc(20px * var(--nav-scale));
+    height: calc(20px * var(--nav-scale));
+  }
+
+  .contact-email {
+    font-size: calc(0.88rem * var(--nav-scale));
   }
 }
