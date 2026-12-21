@@ -931,5 +931,13 @@ body.is-exiting .about-section .about-content {
   letter-spacing: -0.01em;
 }
 
+.social-icon-link svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .contact-email {
+    font-size: 1.1rem;
+  }
 
 }

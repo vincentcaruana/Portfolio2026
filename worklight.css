@@ -1138,5 +1138,13 @@ body.is-exiting .work-prototyping-grid {
     font-size: calc((var(--title-size) / 3) * 1.2) !important;
   }
 
+  .social-icon-link svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .contact-email {
+    font-size: 1.1rem;
+  }
 
 }
