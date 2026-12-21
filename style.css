@@ -674,3 +674,37 @@ body.is-exiting .navbar {
     display: none;
   }
 }
+
+@media (min-width: 1921px) {
+  .nav-link {
+    font-family: inherit;
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: #6b5c47;
+    text-decoration: none;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: color 0.2s ease;
+  }
+
+  .nav-brand {
+  font-size: 1.86rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  line-height: 1.1;
+}
+
+.nav-subtitle {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: #6b5c47;
+  margin-top: 0.2rem;
+  letter-spacing: -0.01em;
+}
+
+
+}

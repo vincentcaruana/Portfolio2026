@@ -242,9 +242,9 @@ document.addEventListener('DOMContentLoaded', () => {
     anchor.style.marginTop = `-${height / 2}px`;
   }
 
-  function applyVideoAspectRatio(item, vid) {
-    if (item.aspectSet || !vid.videoWidth || !vid.videoHeight) return;
-    const aspect = vid.videoWidth / vid.videoHeight;
+  function applyAspectRatio(item, width, height) {
+    if (item.aspectSet || !width || !height) return;
+    const aspect = width / height;
     const isSquare = Math.abs(aspect - 1) < 0.05;
     const boxHeight = isSquare ? 250 : 214;
     const boxWidth = boxHeight * aspect;
@@ -252,6 +252,10 @@ document.addEventListener('DOMContentLoaded', () => {
     item.worksHeight = boxHeight;
     item.aspectSet = true;
     updateBoxDimensions(item.anchorEl, boxWidth, boxHeight);
+  }
+
+  function applyVideoAspectRatio(item, vid) {
+    applyAspectRatio(item, vid.videoWidth, vid.videoHeight);
   }
 
   function captureFirstFrame(item, vid) {
@@ -621,6 +625,18 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     boxData.push(item);
+
+    // Immediately set aspect ratio from the poster image once available
+    const poster = box.querySelector('.box-poster');
+    if (poster) {
+      if (poster.complete && poster.naturalWidth) {
+        applyAspectRatio(item, poster.naturalWidth, poster.naturalHeight);
+      } else {
+        poster.addEventListener('load', () => {
+          applyAspectRatio(item, poster.naturalWidth, poster.naturalHeight);
+        }, { once: true });
+      }
+    }
 
     const anchorTransformStr = `translate3d(0px, 0px, 0px) rotateY(${baseRotY.toFixed(2)}deg) rotateX(${baseRotX.toFixed(2)}deg)`;
     const wireTransformStr = `${anchorTransformStr} rotateX(-90deg)`;

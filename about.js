@@ -511,23 +511,20 @@ function getResponsiveAboutScale() {
 
     return { top, bottom };
   }
-
+  
 function updateAboutLayout() {
-    if (!aboutSection || !aboutContent) return;
+  if (!aboutSection || !aboutContent) return;
 
-    if (isMobile() || window.innerWidth >= 2560) {
-      aboutContent.style.marginTop = '';
-      return;
-    }
-
-    const { bottom: sphereBottom } = getAboutSphereVerticalBounds();
-    const contentHeight = aboutContent.offsetHeight;
-
-    // Position the content directly at the "scrolled-to-bottom" resting spot
-    // where the bottom of the text aligns with the bottom of the 3D sphere
-    const restingTop = Math.max(90, sphereBottom - contentHeight);
-    aboutContent.style.marginTop = `${restingTop.toFixed(1)}px`;
+  if (isMobile()) {
+    aboutContent.style.marginTop = '';
+    return;
   }
+
+  const { bottom: sphereBottom } = getAboutSphereVerticalBounds();
+  const contentHeight = aboutContent.offsetHeight;
+  const restingTop = Math.max(90, sphereBottom - contentHeight);
+  aboutContent.style.marginTop = `${restingTop.toFixed(1)}px`;
+}
 
   window.addEventListener('resize', updateAboutLayout);
   if (aboutContent && typeof ResizeObserver !== 'undefined') {
